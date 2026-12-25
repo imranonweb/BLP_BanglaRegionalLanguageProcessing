@@ -365,10 +365,10 @@ def main() -> None:
     ax1.set_yticks(y_pos)
     ax1.set_yticklabels(labels)
     ax1.invert_yaxis()
-    ax1.set_xlim(0, 16.6)
+    ax1.set_xlim(0, 16.8)
     ax1.set_xlabel("Duration (minutes)")
-    ax1.set_title("Speaker Recording Duration Breakdown: Active Speech vs. Silence", pad=26)
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, 1.13), ncol=2, frameon=True)
+    ax1.set_title("Speaker Recording Duration Breakdown: Active Speech vs. Silence")
+    ax1.legend(loc="upper center", bbox_to_anchor=(0.5, -0.17), ncol=2, frameon=True)
     save_fig(fig1, "fig01_duration_and_speech_activity")
 
     # ==========================================================================
@@ -397,15 +397,15 @@ def main() -> None:
     ax2a.set_xticks(x)
     ax2a.set_xticklabels(sids)
     ax2a.set_ylabel("Amplitude Level (dBFS)")
-    ax2a.set_ylim(-96, 8)
-    ax2a.set_title("(a) Dynamic Range & Signal Levels", pad=28)
+    ax2a.set_ylim(-96, 6)
+    ax2a.set_title("(a) Dynamic Range & Signal Levels")
     ax2a.legend(
         loc="upper center",
-        bbox_to_anchor=(0.5, 1.17),
+        bbox_to_anchor=(0.5, -0.15),
         ncol=3,
-        fontsize=7.4,
+        fontsize=7.8,
         frameon=True,
-        columnspacing=0.8,
+        columnspacing=0.9,
     )
 
     bars = ax2b.bar(x, eda_df["estimated_snr_db"], color="#54a24b", edgecolor="black", linewidth=0.6)
