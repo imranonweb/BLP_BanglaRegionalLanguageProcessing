@@ -1,0 +1,9 @@
+speaker_id,source_file,output_file,orig_sr_hz,orig_channels,target_sr_hz,target_channels,subtype,downmix_strategy,orig_duration_sec,output_duration_sec,peak_amplitude,rms_dbfs,overshoot_clip_guard,output_size_mb
+S01,dataset/raw_audio/S01.wav,dataset/audio_16k_mono/S01.wav,48000,2,16000,1,PCM_16,standard_average(r=0.163),537.72,537.72,0.6581,-23.77,False,16.41
+S02,dataset/raw_audio/S02.wav,dataset/audio_16k_mono/S02.wav,48000,2,16000,1,PCM_16,standard_average(r=0.145),587.96,587.96,0.6694,-22.99,False,17.94
+S03,dataset/raw_audio/S03.wav,dataset/audio_16k_mono/S03.wav,48000,2,16000,1,PCM_16,standard_average(r=1.000),510.12,510.12,0.7974,-20.56,False,15.57
+S04,dataset/raw_audio/S04.wav,dataset/audio_16k_mono/S04.wav,48000,2,16000,1,PCM_16,standard_average(r=1.000),589.08,589.08,0.8054,-19.41,False,17.98
+S05,dataset/raw_audio/S05.wav,dataset/audio_16k_mono/S05.wav,48000,2,16000,1,PCM_16,standard_average(r=0.552),535.12,535.12,0.7779,-21.27,False,16.33
+S06,dataset/raw_audio/S06.wav,dataset/audio_16k_mono/S06.wav,48000,2,16000,1,PCM_16,standard_average(r=0.618),462.76,462.76,0.5817,-25.71,False,14.12
+S07,dataset/raw_audio/S07.wav,dataset/audio_16k_mono/S07.wav,48000,2,16000,1,PCM_16,standard_average(r=0.722),657.56,657.56,0.8581,-22.51,False,20.07
+S08,dataset/raw_audio/S08.wav,dataset/audio_16k_mono/S08.wav,48000,2,16000,1,PCM_16,standard_average(r=1.000),326.68,326.68,0.8102,-15.32,False,9.97

@@ -1,0 +1,47 @@
+# ==============================================================================
+# Research Ethics & Participant Data Privacy Protection
+# Never commit private participant voice recordings, transcripts, or raw metadata
+# ==============================================================================
+dataset/raw_audio/
+dataset/audio/
+dataset/audio_16k_mono/
+dataset/processed*/
+dataset/segments/
+dataset/transcripts/
+dataset/metadata/
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+
+# Intermediate raw ASR predictions containing full participant transcripts
+# (Aggregate non-PII metrics and figures in results/metrics and results/figures ARE tracked)
+results/predictions/
+
+# Python virtual environments & caches
+.venv/
+venv/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Model weights & local caches
+*.nemo
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+models/
+wandb/
+lightning_logs/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

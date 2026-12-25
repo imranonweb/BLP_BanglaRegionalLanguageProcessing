@@ -1,0 +1,15 @@
+# Core scientific computing & tabular data
+numpy>=1.26.0
+pandas>=2.2.0
+scipy>=1.13.0
+
+# Audio loading, header inspection, resampling, and exploratory signal analysis
+soundfile>=0.12.1
+librosa>=0.10.2.post1
+
+# Visualization & reporting
+matplotlib>=3.8.0
+seaborn>=0.13.2
+
+# Evaluation metrics (Phase 5)
+jiwer>=3.0.4
