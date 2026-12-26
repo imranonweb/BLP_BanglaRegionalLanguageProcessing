@@ -60,6 +60,8 @@ MODELS = [
     "bangla_asr_whisper_small",
     "tugstugi_whisper_medium",
     "tugstugi_regional_whisper_medium",
+    "buzzasr_bengali",
+    "whisper_large_v3_turbo_bn",
 ]
 MODEL_LABELS = {
     "whisper_small": "openai/whisper-small",
@@ -68,6 +70,8 @@ MODEL_LABELS = {
     "bangla_asr_whisper_small": "bangla-speech-processing/BanglaASR",
     "tugstugi_whisper_medium": "bengaliAI/tugstugi_bengaliai-asr_whisper-medium",
     "tugstugi_regional_whisper_medium": "bengaliAI/tugstugi_bengaliai-regional-asr_whisper-medium",
+    "buzzasr_bengali": "BuzzASR/bengali",
+    "whisper_large_v3_turbo_bn": "mozilla-ai/whisper-large-v3-turbo-bn",
 }
 
 ZERO_WIDTH_CHARS = ("\u200d", "\u200c", "\ufeff")

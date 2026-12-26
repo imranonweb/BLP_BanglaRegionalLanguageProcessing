@@ -49,6 +49,8 @@ MODEL_REGISTRY: Dict[str, str] = {
     "bangla_asr_whisper_small": "bangla-speech-processing/BanglaASR",
     "tugstugi_whisper_medium": "bengaliAI/tugstugi_bengaliai-asr_whisper-medium",
     "tugstugi_regional_whisper_medium": "bengaliAI/tugstugi_bengaliai-regional-asr_whisper-medium",
+    "buzzasr_bengali": "BuzzASR/bengali",
+    "whisper_large_v3_turbo_bn": "mozilla-ai/whisper-large-v3-turbo-bn",
 }
 
 WHISPER_MODELS = {
@@ -56,6 +58,13 @@ WHISPER_MODELS = {
     "bangla_asr_whisper_small",
     "tugstugi_whisper_medium",
     "tugstugi_regional_whisper_medium",
+    "buzzasr_bengali",
+    "whisper_large_v3_turbo_bn",
+}
+
+# Monolingual checkpoints with replaced native tokenizers (do NOT overwrite generation_config or force multilingual tags)
+MONOLINGUAL_CUSTOM_TOKENIZER_WHISPER = {
+    "buzzasr_bengali",
 }
 
 
@@ -106,45 +115,55 @@ def bengali_script_ratio_pct(text: str) -> float:
 
 
 def build_whisper_transcriber(
-    checkpoint: str, device: str
+    checkpoint: str, device: str, model_key: str = ""
 ) -> Tuple[Callable[[List[np.ndarray]], List[Tuple[str, Dict[str, object]]]], Dict[str, object]]:
     """
     Initialize a Whisper checkpoint in deterministic Bengali transcription mode.
 
-    Important Bangla Byte-BPE Note:
+    Important Notes:
     - Do NOT use `no_repeat_ngram_size` on Whisper for multi-byte UTF-8 scripts
       like Bengali: banning repeated BPE tokens blocks valid UTF-8 continuation
-      bytes mid-character, producing corrupted `\\ufffd` replacement characters
-      and cross-script token spillover.
-    - Checkpoints saved with older configs (e.g., `tugstugi_*`) may lack
-      `generation_config.lang_to_id` in `transformers 5.x`; when missing, fall
-      back to the matching official OpenAI `GenerationConfig`.
+      bytes mid-character, producing corrupted `\\ufffd` replacement characters.
+    - `BuzzASR/bengali` replaces the multilingual tokenizer with a native
+      monolingual Bengali tokenizer (custom `decoder_start_token_id=51866`);
+      preserve its own `generation_config.json` and call `generate()` directly
+      without passing multilingual `language`/`task` token arguments.
+    - Standard multilingual checkpoints missing `lang_to_id` in `transformers 5.x`
+      fall back to their matching official OpenAI `GenerationConfig`.
     """
     import torch
     import transformers
-    from transformers import GenerationConfig, WhisperForConditionalGeneration, WhisperProcessor
+    from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, GenerationConfig
 
+    is_custom_mono = model_key in MONOLINGUAL_CUSTOM_TOKENIZER_WHISPER
     dtype = torch.float16 if device.startswith("cuda") else torch.float32
-    processor = WhisperProcessor.from_pretrained(checkpoint)
-    model = WhisperForConditionalGeneration.from_pretrained(checkpoint, torch_dtype=dtype)
+    processor = AutoProcessor.from_pretrained(checkpoint)
+    model = AutoModelForSpeechSeq2Seq.from_pretrained(checkpoint, torch_dtype=dtype)
     model.to(device)
     model.eval()
 
-    # Repair older GenerationConfig objects missing `lang_to_id` (fixes AttributeError in transformers 5.x)
-    gen_cfg = getattr(model, "generation_config", None)
-    if gen_cfg is None or getattr(gen_cfg, "lang_to_id", None) is None:
-        base_gen_id = "openai/whisper-medium" if "medium" in checkpoint.lower() else "openai/whisper-small"
-        print(f"[INFO] Patching missing lang_to_id using GenerationConfig from {base_gen_id}")
-        model.generation_config = GenerationConfig.from_pretrained(base_gen_id)
+    if not is_custom_mono:
+        gen_cfg = getattr(model, "generation_config", None)
+        if gen_cfg is None or getattr(gen_cfg, "lang_to_id", None) is None:
+            ckpt_low = checkpoint.lower()
+            if "turbo" in ckpt_low:
+                base_gen_id = "openai/whisper-large-v3-turbo"
+            elif "large-v3" in ckpt_low:
+                base_gen_id = "openai/whisper-large-v3"
+            elif "medium" in ckpt_low:
+                base_gen_id = "openai/whisper-medium"
+            else:
+                base_gen_id = "openai/whisper-small"
+            print(f"[INFO] Patching missing lang_to_id using GenerationConfig from {base_gen_id}")
+            model.generation_config = GenerationConfig.from_pretrained(base_gen_id)
 
-    try:
-        model.generation_config.forced_decoder_ids = None
-        model.generation_config.language = "bn"
-        model.generation_config.task = "transcribe"
-    except Exception:
-        pass
+        try:
+            model.generation_config.forced_decoder_ids = None
+            model.generation_config.language = "bn"
+            model.generation_config.task = "transcribe"
+        except Exception:
+            pass
 
-    # Pre-resolve Bengali decoder prompt tokens as an ultra-safe fallback
     def run_generate(input_features: "torch.Tensor", **extra_kwargs) -> "torch.Tensor":
         kwargs = {
             "max_new_tokens": 300,
@@ -152,6 +171,8 @@ def build_whisper_transcriber(
             "do_sample": False,
             **extra_kwargs,
         }
+        if is_custom_mono:
+            return model.generate(input_features, **kwargs)
         try:
             return model.generate(input_features, language="bn", task="transcribe", **kwargs)
         except (TypeError, ValueError, AttributeError):
@@ -159,13 +180,13 @@ def build_whisper_transcriber(
                 forced_ids = processor.get_decoder_prompt_ids(language="bn", task="transcribe")
                 return model.generate(input_features, forced_decoder_ids=forced_ids, **kwargs)
             except Exception:
-                # Direct token-ID prompt: <|startoftranscript|> <|bn|> <|transcribe|> <|notimestamps|>
                 return model.generate(input_features, **kwargs)
 
     config_meta = {
         "framework": "transformers",
         "transformers_version": transformers.__version__,
         "dtype": str(dtype),
+        "custom_monolingual_tokenizer": is_custom_mono,
         "language": "bn",
         "task": "transcribe",
         "num_beams": 1,
@@ -360,7 +381,7 @@ def run_single_model(
 
     t_load_start = time.perf_counter()
     if model_key in WHISPER_MODELS:
-        transcribe_fn, model_cfg = build_whisper_transcriber(checkpoint, device)
+        transcribe_fn, model_cfg = build_whisper_transcriber(checkpoint, device, model_key=model_key)
     elif model_key == "wav2vec2_xlsr_bn":
         transcribe_fn, model_cfg = build_wav2vec2_transcriber(checkpoint, device)
     elif model_key == "bangla_conformer":

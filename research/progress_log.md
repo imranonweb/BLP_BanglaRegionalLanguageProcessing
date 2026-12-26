@@ -68,3 +68,7 @@
   - `bangla_asr_whisper_small`: `85.89%` WER | `58.71%` CER | `word_len_ratio = 0.6921` | `99.72%` BN script
   - `wav2vec2_xlsr_bn`: `90.16%` WER | `55.87%` CER | `word_len_ratio = 0.6231` | `RTF = 0.0147`
   - `whisper_small`: `100.00%` WER | `92.16%` CER (`103.11%` no-space) | `0.00%` BN script
+
+### Entry 7 — 2026-12-26: Phase 4C — Added Final 2 Next-Gen Whisper Challengers (`8`-Model Ceiling)
+- Added `buzzasr_bengali` (`BuzzASR/bengali`, MIT, EMNLP 2026 Findings — `whisper-large-v3` with native Bengali tokenizer; preserves checkpoint `generation_config.json` without multilingual forcing) and `whisper_large_v3_turbo_bn` (`mozilla-ai/whisper-large-v3-turbo-bn`, Common Voice 21 Bengali).
+- Generated `notebooks/05_colab_final_large_models.ipynb` to complete the final **8-model benchmark** before locking inference and moving to Phase 6 Error Analysis.
