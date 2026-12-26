@@ -1,0 +1,9 @@
+model_key,gpu_name,total_audio_sec,total_inference_sec,overall_rtf,speed_x_realtime
+tugstugi_whisper_medium,Tesla T4,4207.0,827.73,0.1968,5.08
+tugstugi_regional_whisper_medium,Tesla T4,4207.0,1076.1,0.2558,3.91
+buzzasr_bengali,Tesla T4,4207.0,1353.06,0.3216,3.11
+whisper_large_v3_turbo_bn,Tesla T4,4207.0,507.87,0.1207,8.29
+bangla_conformer,Tesla T4,4207.0,24.8,0.0059,169.49
+bangla_asr_whisper_small,Tesla T4,4207.0,994.0,0.2363,4.23
+wav2vec2_xlsr_bn,Tesla T4,4207.0,62.01,0.0147,68.03
+whisper_small,Tesla T4,1447.0,756.74,0.523,1.91

@@ -1,0 +1,5 @@
+metric,model_subset,n_speakers,k_models,friedman_chi2,df,p_value,p_value_fmt,kendalls_w,significant_alpha_0_05
+WER,all_8_models,8,8,53.125,7,3.502324465391475e-09,3.502e-09,0.9487,True
+WER,7_bengali_models_excl_whisper_small,8,7,44.3036,6,6.435024144044789e-08,6.435e-08,0.923,True
+CER,all_8_models,8,8,53.25,7,3.3087751433385097e-09,3.309e-09,0.9509,True
+CER,7_bengali_models_excl_whisper_small,8,7,44.4643,6,5.979370753948874e-08,5.979e-08,0.9263,True

@@ -1,0 +1,9 @@
+metric,contrast_id,contrast_description,model_a,model_b,n_speakers,a_wins,b_wins,ties,median_diff_b_minus_a_pp,iqr_q25_pp,iqr_q75_pp,wilcoxon_stat_w,p_exact_two_sided,rank_biserial_r,p_holm_adjusted,significant_holm_0_05
+WER,C1,General vs. Regional Whisper-Medium,tugstugi_whisper_medium,tugstugi_regional_whisper_medium,8,8,0,0,5.57,1.88,7.03,0.0,0.007812,1.0,0.03125,True
+WER,C2,Bangladeshi Medium (0.8B) vs. Large-v3 (1.55B),tugstugi_whisper_medium,buzzasr_bengali,8,8,0,0,10.63,8.82,15.5,0.0,0.007812,1.0,0.03125,True
+WER,C3,400h Fine-Tuning Effect (244M Small),bangla_asr_whisper_small,whisper_small,8,8,0,0,13.02,11.54,16.3,0.0,0.007812,1.0,0.03125,True
+WER,C4,Best Seq2Seq vs. Best CTC (on WER),tugstugi_whisper_medium,bangla_conformer,8,8,0,0,27.0,25.03,30.23,0.0,0.007812,1.0,0.03125,True
+CER,C1,General vs. Regional Whisper-Medium,tugstugi_whisper_medium,tugstugi_regional_whisper_medium,8,3,5,0,-0.77,-2.03,1.94,17.0,0.945312,-0.0556,0.945312,False
+CER,C2,Bangladeshi Medium (0.8B) vs. Large-v3 (1.55B),tugstugi_whisper_medium,buzzasr_bengali,8,8,0,0,8.04,6.04,9.66,0.0,0.007812,1.0,0.03125,True
+CER,C3,400h Fine-Tuning Effect (244M Small),bangla_asr_whisper_small,whisper_small,8,8,0,0,33.91,28.63,36.8,0.0,0.007812,1.0,0.03125,True
+CER,C4,Best Seq2Seq vs. Best CTC (on CER),tugstugi_whisper_medium,wav2vec2_xlsr_bn,8,8,0,0,18.06,16.95,21.74,0.0,0.007812,1.0,0.03125,True
