@@ -14,7 +14,7 @@
 | **Phase 2** | Audio Exploratory Analysis & 16 kHz Mono Working Copies | Completed | `src/preprocess_audio.py`, `src/exploratory_audio_analysis.py`, `notebooks/01_audio_exploratory_analysis.ipynb`, `results/metrics/audio_eda_statistics.csv`, `results/figures/fig01`–`fig04`, `research/preprocessing_documentation.md` |
 | **Phase 3** | Literature Review, Model Selection & Alignment Strategy | Completed | `research/model_selection.md`, `research/literature_review.md`, `research/research_questions.md`, `research/methodology.md` |
 | **Phase 4** | Audio–Transcript Alignment & Reproducible ASR Inference | Completed | `src/pause_chunker.py`, `results/metrics/inference_chunks_manifest.csv`, `src/run_asr_inference.py`, `notebooks/02_colab_asr_inference.ipynb`, `results/metrics/inference_runtime_log.csv` (24/24 speaker predictions extracted locally) |
-| **Phase 5** | Bangla Text Normalization & WER/CER Evaluation | Completed (6-Model Benchmark Verified) | `src/evaluation.py`, `src/build_evaluation_notebook.py`, `notebooks/03_phase5_model_evaluation.ipynb`, `results/metrics/evaluation_metrics.csv`, `results/metrics/model_comparison.csv`, `results/metrics/script_composition_diagnostics.csv`, `research/phase5_evaluation_report.md` |
+| **Phase 5** | Bangla Text Normalization & WER/CER Evaluation | Completed (Locked 8-Model Benchmark Verified) | `src/evaluation.py`, `src/build_evaluation_notebook.py`, `notebooks/03_phase5_model_evaluation.ipynb`, `results/metrics/evaluation_metrics.csv`, `results/metrics/model_comparison.csv`, `results/metrics/script_composition_diagnostics.csv`, `research/phase5_evaluation_report.md` |
 | **Phase 6** | Qualitative & Linguistic Error Analysis | Pending | Dialect, code-switching, and disfluency error taxonomy |
 | **Phase 7** | Statistical Analysis & Publication Visualizations | Pending | `results/figures/` charts & statistical comparisons |
 | **Phase 8–10** | Research Interpretation & IEEE Conference Paper (`IEEEtran`) | Pending | `Paper/main.tex`, `Paper/references.bib` |
@@ -72,3 +72,15 @@
 ### Entry 7 — 2026-12-26: Phase 4C — Added Final 2 Next-Gen Whisper Challengers (`8`-Model Ceiling)
 - Added `buzzasr_bengali` (`BuzzASR/bengali`, MIT, EMNLP 2026 Findings — `whisper-large-v3` with native Bengali tokenizer; preserves checkpoint `generation_config.json` without multilingual forcing) and `whisper_large_v3_turbo_bn` (`mozilla-ai/whisper-large-v3-turbo-bn`, Common Voice 21 Bengali).
 - Generated `notebooks/05_colab_final_large_models.ipynb` to complete the final **8-model benchmark** before locking inference and moving to Phase 6 Error Analysis.
+
+### Entry 8 — 2026-12-26: Phase 5 Locked 8-Model Benchmark & Token-Fertility Discovery
+- **All 8 Models Verified (`136/136` files, `278` chunks each, `8,093` words, `44,470` chars):**
+  - `#1` `tugstugi_whisper_medium`: **58.92% WER** (8/8 wins) | **36.78% CER** (3/8 wins) | `0.9846` len ratio | `3.73` tok/word (`0/278` cap hits)
+  - `#2` `tugstugi_regional_whisper_medium`: `64.28%` WER (`5.39%` del, `19.23%` ins) | `37.20%` CER (**5/8 wins**, best `S03` at `25.48%`) | `1.1384` len ratio | `4.16` tok/word (`0/278` cap hits)
+  - `#3` `buzzasr_bengali` (`1.55B` Large-v3, native tokenizer): `70.51%` WER | `45.32%` CER | `0.9762` len ratio | `4.29` tok/word (`5/278` cap hits)
+  - `#4` `whisper_large_v3_turbo_bn`: `78.72%` WER | `50.80%` CER | `0.8138` len ratio | `11.87` tok/word (`182/278` cap hits!)
+  - `#5` `bangla_conformer`: `84.47%` WER (`64.93%` del) | `72.10%` CER | `0.3527` len ratio
+  - `#6` `bangla_asr_whisper_small`: `85.89%` WER | `58.71%` CER | `0.6921` len ratio | `12.46` tok/word (`139/278` cap hits!)
+  - `#7` `wav2vec2_xlsr_bn`: `90.16%` WER | `55.87%` CER | `0.6231` len ratio
+  - `#8` `whisper_small` (zero-shot): `100.00%` WER | `92.16%` CER (`103.11%` no-space) | `0.00%` BN script
+- **Major Finding:** Domain & dialect match (`tugstugi` `~0.8B`) defeated a nearly 2× larger read-speech Whisper-Large-v3 (`BuzzASR/bengali`, `1.55B`) on **8/8 speakers**, and default byte-level BPE fertility (~12 tok/word vs. ~4 tok/word) caused `50–65%` chunk truncation at `max_new_tokens=300` on `BanglaASR` and `turbo_bn`. Model inference is now **locked**; ready for Phase 6 Error Analysis!
