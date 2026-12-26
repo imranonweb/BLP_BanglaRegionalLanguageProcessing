@@ -15,5 +15,4 @@ This folder is **100% self-contained** and ready to upload directly to **Overlea
 1. Zip the contents of this `Paper/` folder (`main.tex`, `references.bib`, and `figures/`).
 2. In Overleaf, click **New Project → Upload Project** and select the ZIP (or create a new project from the official IEEE Conference Template and upload `main.tex`, `references.bib`, and `figures/`).
 3. Ensure **Menu → Compiler** is set to **`pdfLaTeX`** and **Main document** is **`main.tex`**.
-4. Click **Recompile**!
-5. *(Optional)* Add your University name on the commented line inside `\author{...}` in `main.tex` before final submission.
+4. Click **Recompile** — produces a clean, 6-page two-column IEEE conference PDF (including all 21 references) with zero Overleaf warnings or column overflows.

@@ -40,8 +40,17 @@ models/
 wandb/
 lightning_logs/
 
-# OS & Editor files
+# OS, Editor & LaTeX auxiliary build files
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.synctex*
+*.fdb_latexmk
+*.fls
+*.zip

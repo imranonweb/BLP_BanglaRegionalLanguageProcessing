@@ -1,14 +1,30 @@
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
 
+\usepackage[T1]{fontenc}
 \usepackage{cite}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{multirow}
 \usepackage{textcomp}
 \usepackage{xcolor}
 \usepackage{url}
+
+\emergencystretch=1.5em
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\dbltopfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.88}
+\renewcommand{\dblfloatpagefraction}{0.88}
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\dblfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{1pt}
 
 \def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
@@ -20,13 +36,13 @@
 \author{
 \IEEEauthorblockN{Md. Al-Imran Emon}
 \IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
-% \textit{University Name} \\
+\textit{Green University of Bangladesh} \\
 Dhaka, Bangladesh \\
 alimranemon93@gmail.com}
 \and
 \IEEEauthorblockN{Ovick Sarkar}
 \IEEEauthorblockA{\textit{Department of Computer Science and Engineering} \\
-% \textit{University Name} \\
+\textit{Green University of Bangladesh} \\
 Dhaka, Bangladesh \\
 ovicksarkar85@gmail.com}
 }
@@ -34,259 +50,255 @@ ovicksarkar85@gmail.com}
 \maketitle
 
 \begin{abstract}
-Despite rapid progress in multilingual and Bangla Automatic Speech Recognition (ASR), open-source models are trained predominantly on clean, read-aloud Standard Colloquial Bangla. Their robustness on spontaneous conversational speech from regional Bangladeshi speakers remains poorly understood. In this exploratory benchmarking study, we evaluate eight pretrained ASR checkpoints spanning three major architectural paradigms---sequence-to-sequence Whisper models (zero-shot multilingual, read-speech fine-tuned, general Bangla, regional Bangla, and native-tokenizer Whisper-Large-v3), a large-scale Bangla Conformer-CTC model, and a self-supervised Wav2Vec 2.0 character-CTC model---on an exploratory corpus of 8 spontaneous regional Bangla interviews (70.12~min, 8,093 normalized words across 7 Bangladeshi districts) partitioned into 278 identical pause-aligned chunks. Under a pre-registered Unicode-canonicalized evaluation protocol (two-pass NFD-to-NFC normalization) and micro-aggregated scoring, general Bangladeshi Whisper-Medium (\texttt{tugstugi\_whisper\_medium}, $\sim$0.8B) achieves the lowest Corpus WER (58.92\%, winning 8/8 speakers) and Corpus CER (36.78%), significantly outperforming the nearly $2\times$ larger native-tokenizer Whisper-Large-v3 specialist \texttt{BuzzASR/bengali} ($\sim$1.55B; 70.51\% WER, 45.32\% CER; exact Wilcoxon Holm-adjusted $p = 0.031$). Meanwhile, the Ben-10 regional Whisper-Medium model wins 5/8 speakers on CER (reaching 25.48\% on S03) with only 5.39\% word deletions, showing no statistically significant CER gap against general \texttt{tugstugi} ($p = 0.945$). Furthermore, we uncover a $3\times$ Bengali token-fertility divide (3.73--4.29 vs.\ 11.87--12.46 tokens/word) that truncates 50--65.5\% of default byte-BPE chunks at 300 tokens, identify mid-character UTF-8 corruption triggered by \texttt{no\_repeat\_ngram\_size}, and present an eight-category linguistic error taxonomy distinguishing genuine dialectal failure modes from orthographic and reference-omission artifacts.
+Open-source Bangla Automatic Speech Recognition (ASR) models are trained predominantly on clean, read-aloud Standard Colloquial Bangla (SCB), leaving their robustness on spontaneous regional Bangladeshi speech poorly understood. In this exploratory benchmarking study, we evaluate eight pretrained ASR checkpoints spanning three neural paradigms---sequence-to-sequence Whisper models (zero-shot multilingual, read-speech fine-tuned, general Bangla, regional Bangla, and native-tokenizer Whisper-Large-v3), a large-scale Bangla Conformer-CTC model, and a self-supervised Wav2Vec~2.0 character-CTC model---on 8 spontaneous regional Bangla interviews (70.12~min, 8,093 normalized words across 7 districts) partitioned into 278 identical pause-aligned chunks. Under a pre-registered two-pass NFD-to-NFC Unicode normalization protocol and micro-aggregated scoring, general Bangladeshi Whisper-Medium (Tugstugi-Med, $\sim$0.8B) achieves the lowest Corpus WER (58.92\%, winning 8/8 speakers) and Corpus CER (36.78\%), significantly outperforming the nearly $2\times$ larger native-tokenizer Whisper-Large-v3 specialist BuzzASR-BN ($\sim$1.55B; 70.51\% WER, 45.32\% CER; Holm-adjusted exact Wilcoxon $p = 0.031$). Meanwhile, the Ben-10 regional Whisper-Medium model (Tugstugi-Reg) wins 5/8 speakers on CER (minimum 25.48\% on S03) with only 5.39\% word deletions, showing no statistically significant CER gap against Tugstugi-Med ($p = 0.945$). We further uncover a $3\times$ Bengali token-fertility divide (3.73--4.29 vs.\ 11.87--12.46 tokens/word) that truncates 50.0--65.5\% of default byte-BPE chunks at 300 tokens, resolve mid-character UTF-8 corruption caused by \texttt{no\_repeat\_\allowbreak ngram\_size}, and present an eight-category error taxonomy separating dialectal and acoustic failures from orthographic and reference-omission artifacts.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Automatic Speech Recognition (ASR), Regional Bangla, Dialectal Speech, Whisper, Conformer-CTC, Wav2Vec 2.0, Error Analysis, Low-Resource Speech Benchmarking.
+Automatic Speech Recognition, Regional Bangla, Dialectal Speech, Whisper, Conformer-CTC, Wav2Vec 2.0, Error Analysis.
 \end{IEEEkeywords}
 
 \section{Introduction}
-Bangla (Bengali) is spoken by over 230~million native speakers, exhibiting substantial regional variation across Bangladesh in phonology, verbal morphology, and lexicon. Although recent open-source speech corpora and pretrained foundation models have reduced Word Error Rates (WER) on clean, read-aloud Standard Colloquial Bangla (SCB) benchmarks~\cite{kjartansson2018slr53,rakib2023oodspeech,dipto2025ben10}, real-world conversational recordings introduce overlapping challenges: non-standard regional pronunciation, dialect-specific vocabulary, dense Bangla--English code-switching, conversational disfluencies, and heterogeneous field acoustics.
+Bangla (Bengali) is spoken by over 230~million native speakers and exhibits pronounced regional variation across Bangladesh in phonology, verbal morphology, and lexicon. Although recent open-source speech corpora and foundation models have lowered Word Error Rates (WER) on clean, read-aloud Standard Colloquial Bangla (SCB) benchmarks~\cite{kjartansson2018slr53,rakib2023oodspeech,dipto2025ben10}, spontaneous regional interviews introduce compounded challenges: dialectal pronunciation shifts, regional vocabulary, Bangla--English code-switching, conversational disfluencies, and heterogeneous field acoustics.
 
-A critical gap persists between benchmark scores reported on curated read speech and actual performance on spontaneous regional interviews. Moreover, prior Bangla ASR evaluations typically adapt a single model family rather than comparing distinct decoding paradigms---autoregressive byte-level Byte-Pair Encoding (BPE) versus native Bengali tokenization, subword WordPiece Connectionist Temporal Classification (CTC), and character-level CTC---under strictly identical audio segmentation and text normalization rules.
+A persistent gap separates clean read-speech benchmark scores from real-world accuracy on spontaneous regional dialogue. Moreover, prior Bangla ASR studies typically evaluate a single architecture rather than comparing distinct decoding paradigms---autoregressive byte-level Byte-Pair Encoding (BPE), native Bengali subword tokenization, WordPiece Connectionist Temporal Classification (CTC), and character-level CTC---under identical audio segmentation and text canonicalization rules.
 
-In this paper, we present a reproducible, end-to-end exploratory benchmarking study of eight pretrained ASR checkpoints on 70.12~minutes (8,093 words) of spontaneous regional Bangla interviews spanning seven Bangladeshi districts. We intentionally frame this work as an exploratory evaluation and diagnostic study rather than a population-wide dialect ranking, explicitly respecting our $N = 8$ speaker sample size. Our main contributions are fourfold:
+We present a reproducible, end-to-end exploratory benchmark of eight pretrained ASR checkpoints on 70.12~minutes (8,093 words) of spontaneous regional Bangla interviews across seven Bangladeshi districts. Respecting our $N = 8$ speaker sample size, we frame this study as a controlled diagnostic evaluation rather than a population-wide dialect ranking. Our contributions are fourfold:
 \begin{enumerate}
-    \item \textbf{Validated Acoustic \& Pause-Aligned Benchmark Pipeline:} We inspect raw 48~kHz stereo interviews, document stereo-array versus digitally noise-gated recording regimes, resample non-destructively to 16~kHz mono, and partition all recordings into 278 exact, contiguous pause-aligned chunks ($\le 17.99$~s) with zero dropped samples.
-    \item \textbf{Controlled Eight-Model Cross-Paradigm Evaluation:} Using a pre-registered six-step Bangla text normalizer (solving Unicode canonical exclusion on Bengali nukta letters) and micro-aggregated WER/CER, we prove via non-parametric Friedman and Holm-corrected exact Wilcoxon tests that Bangladeshi domain alignment ($\sim$0.8B \texttt{tugstugi}) significantly beats $2\times$ larger read-speech scale ($\sim$1.55B \texttt{BuzzASR/bengali}).
-    \item \textbf{Token-Fertility \& Decoding Stability Findings:} We quantify a $3\times$ Bengali token-fertility gap in Whisper decoders (3.73--4.29 vs.\ 11.87--12.46 tokens/word) that truncates 50.0--65.5\% of default byte-BPE chunks at 300 tokens, and demonstrate how removing byte-breaking \texttt{no\_repeat\_ngram\_size} raises Bengali script purity from 77.0\% to 99.72\% and cuts CER by 14.67~pp on \texttt{BanglaASR}.
-    \item \textbf{Eight-Category Linguistic Error Taxonomy:} Through aligned word-level edit-distance profiling and cross-model consensus analysis, we disentangle dialectal erasure, regional phonological shifts, code-switching, and CTC deletion collapse from pronunciation-identical orthographic variants and human reference omissions.
+    \item \textbf{Validated Acoustic \& Pause-Aligned Pipeline:} We characterize stereo-array versus digitally noise-gated interview acoustics, resample non-destructively from 48~kHz stereo to 16~kHz mono, and partition all recordings into 278 exact contiguous pause-aligned chunks ($\le 17.99$~s) with zero dropped samples.
+    \item \textbf{Eight-Model Cross-Paradigm Evaluation:} Using a pre-registered six-step Bangla normalizer (resolving Unicode canonical exclusion on Bengali nukta letters) and non-parametric Friedman and Holm-corrected exact Wilcoxon tests, we demonstrate that Bangladeshi domain alignment ($\sim$0.8B Tugstugi-Med) significantly outperforms $2\times$ larger read-speech scale ($\sim$1.55B BuzzASR-BN).
+    \item \textbf{Token-Fertility \& UTF-8 Decoding Diagnostics:} We quantify a $3\times$ Bengali token-fertility penalty in default byte-BPE Whisper decoders (11.87--12.46 vs.\ 3.73--4.29 tokens/word) that truncates 50.0--65.5\% of chunks at 300 tokens, and show that replacing byte-breaking \texttt{no\_repeat\_\allowbreak ngram\_size} raises BanglaASR Bengali script purity from 77.0\% to 99.72\% and cuts CER by 14.67~pp.
+    \item \textbf{Eight-Category Linguistic Error Taxonomy:} Combining word-level edit-distance profiling with cross-model consensus analysis, we disentangle dialectal erasure, phonological shifts, code-switching, and CTC deletion collapse from pronunciation-identical orthographic variants and human reference omissions.
 \end{enumerate}
 
 \section{Related Work}
-\subsection{End-to-End Multilingual and Self-Supervised ASR}
-Contemporary ASR relies primarily on three neural paradigms. Self-supervised waveform encoders such as wav2vec~2.0~\cite{baevski2020wav2vec2} and cross-lingual XLSR-53~\cite{conneau2021xlsr} learn latent phonetic representations from unlabeled speech before fine-tuning with CTC~\cite{graves2006ctc}; this approach was scaled to 40 Indian languages in IndicWav2Vec~\cite{javed2022indicwav2vec} and 1,100+ languages in Meta's MMS~\cite{pratap2024mms}. Convolution-augmented Transformers (Conformer)~\cite{gulati2020conformer} combine global self-attention with local depthwise convolutions for fast non-autoregressive subword CTC decoding. Weakly supervised sequence-to-sequence Transformers, led by OpenAI's Whisper~\cite{radford2023whisper} (680,000~hours), integrate acoustic encoding with an autoregressive language decoder, but suffer severely on low-resource scripts: Whisper's pretraining mix included only $\sim$1.3~hours of native Bengali-to-Bengali transcription alongside $\sim$1,988~hours of Bengali-to-English translation~\cite{radford2023whisper}.
+\subsection{Multilingual and Self-Supervised ASR Paradigms}
+Modern neural ASR centers on three paradigms. Self-supervised encoders such as wav2vec~2.0~\cite{baevski2020wav2vec2} and XLSR-53~\cite{conneau2021xlsr} learn phonetic representations from unlabeled audio before CTC fine-tuning~\cite{graves2006ctc}, scaling to 40 Indian languages in IndicWav2Vec~\cite{javed2022indicwav2vec} and 1,100+ languages in MMS~\cite{pratap2024mms}. Conformer encoders~\cite{gulati2020conformer} fuse self-attention with depthwise convolutions for fast non-autoregressive subword CTC decoding. Weakly supervised sequence-to-sequence Transformers such as OpenAI Whisper~\cite{radford2023whisper} (680k~hours) pair an acoustic encoder with an autoregressive decoder, yet suffer severe low-resource script imbalance: Whisper's pretraining included only $\sim$1.3~hours of native Bengali transcription versus $\sim$1,988~hours of Bengali-to-English translation~\cite{radford2023whisper}.
 
 \subsection{Standard, Out-of-Distribution, and Regional Bangla ASR}
-Foundational public Bangladeshi corpora include OpenSLR SLR53 ($\sim$196k clean crowdsourced utterances)~\cite{kjartansson2018slr53}, which underpins widely used checkpoints such as \texttt{arijitx/wav2vec2-large-xlsr-bengali}~\cite{mukherjee_wav2vec2_bn}, and SUBAK.KO~\cite{kibria2022subakko}, which highlighted standard versus regional accented speech variability. Rakib et~al.~\cite{rakib2023oodspeech} released OOD-Speech (1,177.94~hours of crowdsourced training speech across 22,645 speakers and 23.03~hours across 17 out-of-distribution test domains) together with \texttt{BanglaConformer}~\cite{bengaliai_conformer} utilizing the 32k WordPiece vocabulary of BanglaBERT-Large~\cite{bhattacharjee2022banglabert}. Notably, \texttt{BanglaConformer} degraded from 22.4\% validation WER to 69.25\% WER (42.13\% CER) under OOD domain shift~\cite{rakib2023oodspeech}.
+Public Bangladeshi speech corpora include OpenSLR SLR53 ($\sim$196k read utterances)~\cite{kjartansson2018slr53}, used to fine-tune Wav2Vec2-BN~\cite{mukherjee_wav2vec2_bn}, and SUBAK.KO~\cite{kibria2022subakko}, documenting standard and regional accent variation. Rakib et~al.~\cite{rakib2023oodspeech} introduced OOD-Speech (1,177.94~hours training; 23.03~hours across 17 out-of-distribution domains) and BanglaConformer~\cite{bengaliai_conformer} using the 32k WordPiece vocabulary of BanglaBERT-Large~\cite{bhattacharjee2022banglabert}, observing degradation from 22.4\% validation WER to 69.25\% OOD WER (42.13\% CER).
 
-Most recently, regional dialect benchmarks have emerged: Dipto et~al.~\cite{dipto2025ben10} introduced the 78-hour Ben-10 multi-dialect corpus and regional Whisper-Medium checkpoints (\texttt{tugstugi})~\cite{bengaliai_conformer}, evaluating whether foundation models capture regional Bangladeshi phonology, while Hasan and Dipta~\cite{hasan2025banglatalk} explored dialect-aware real-time transcription in BanglaTalk. Complementing these efforts, native-tokenizer Whisper-Large-v3 adaptation (\texttt{BuzzASR/bengali})~\cite{buzzasr2026bengali} and Common Voice fine-tuned Whisper checkpoints (\texttt{BanglaASR}~\cite{banglaspeech_banglaasr}, \texttt{whisper-large-v3-turbo-bn}~\cite{mozilla_whisper_turbo_bn}) report strong clean-speech accuracy (11--26\% WER). Our study directly stress-tests all eight checkpoints head-to-head on long-form spontaneous regional interviews.
-
-\section{Dataset and Acoustic Characterization}
-\subsection{Corpus Composition and Ethics}
-Our exploratory corpus comprises eight spontaneous interview recordings (\texttt{S01}--\texttt{S08}) paired with eight complete document-level UTF-8 human transcriptions, collected under the BLP data collection protocol with participant informed consent. Speakers are strictly anonymized via speaker IDs and span seven districts: Kushtia (\texttt{S01}), Rangpur (\texttt{S02}), Narayanganj (\texttt{S03}, \texttt{S04}), Bhola (\texttt{S05}), Khulna (\texttt{S06}), Jhenaidah (\texttt{S07}), and Chandpur (\texttt{S08}). Every recording captures multi-turn dialogue containing brief interviewer prompts (primarily SCB) and extended regional participant narratives without utterance-level timestamps or speaker tags. Because voice recordings constitute private participant data, raw audio and full transcripts are withheld from public release, while all scripts and aggregate metrics are published for reproducibility.\footnote{\url{https://github.com/imranonweb/BLP_BanglaRegionalLanguageProcessing}}
+Recently, Dipto et~al.~\cite{dipto2025ben10} released the 78-hour Ben-10 multi-dialect corpus and regional Whisper-Medium checkpoints (Tugstugi-Med, Tugstugi-Reg)~\cite{bengaliai_conformer}, while Hasan and Dipta~\cite{hasan2025banglatalk} explored dialect-aware transcription in BanglaTalk. Concurrently, native-tokenizer Whisper-Large-v3 (BuzzASR-BN)~\cite{buzzasr2026bengali} and Common Voice checkpoints (BanglaASR~\cite{banglaspeech_banglaasr}, Turbo-BN~\cite{mozilla_whisper_turbo_bn}) report 11--26\% clean read-speech WER. Here, we evaluate all eight checkpoints head-to-head on long-form spontaneous regional interviews.
 
 \begin{table}[!t]
 \centering
+\footnotesize
 \caption{Validated Speaker-Level Corpus and Acoustic Summary}
 \label{tab:dataset}
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
 \textbf{ID} & \textbf{District} & \textbf{Dur (s)} & \textbf{Speech} & \textbf{RMS} & \textbf{SNR$^\ddagger$} & \textbf{Words} & \textbf{WPM} \\
 \midrule
-S01 & Kushtia     & 537.72 & 76.2\% & $-$23.8 & 15.6 & 1,187 & 132.4 \\
-S02 & Rangpur     & 587.96 & 75.0\% & $-$23.0 & 33.5 & 1,104 & 112.7 \\
+S01 & Kushtia     & 537.72 & 76.2\% & $-$23.8 & 15.6  & 1,187 & 132.4 \\
+S02 & Rangpur     & 587.96 & 75.0\% & $-$23.0 & 33.5  & 1,104 & 112.7 \\
 S03 & Narayanganj & 510.12 & 57.9\% & $-$20.6 & 74.9* & 833   & 98.0  \\
 S04 & Narayanganj & 589.08 & 71.6\% & $-$19.4 & 75.5* & 1,113 & 113.4 \\
-S05 & Bhola       & 535.12 & 76.6\% & $-$21.3 & 20.9 & 882   & 98.9  \\
-S06 & Khulna      & 462.76 & 74.3\% & $-$25.7 & 20.5 & 895   & 116.0 \\
-S07 & Jhenaidah   & 657.56 & 90.9\% & $-$22.5 & 31.8 & 1,399 & 127.7 \\
-S08 & Chandpur    & 326.68 & 90.7\% & $-$15.3 & 22.8 & 680   & 124.9 \\
+S05 & Bhola       & 535.12 & 76.6\% & $-$21.3 & 20.9  & 882   & 98.9  \\
+S06 & Khulna      & 462.76 & 74.3\% & $-$25.7 & 20.5  & 895   & 116.0 \\
+S07 & Jhenaidah   & 657.56 & 90.9\% & $-$22.5 & 31.8  & 1,399 & 127.7 \\
+S08 & Chandpur    & 326.68 & 90.7\% & $-$15.3 & 22.8  & 680   & 124.9 \\
 \midrule
 \textbf{Total} & \textbf{7 Districts} & \textbf{4,207.00} & \textbf{76.4\%} & \textbf{--} & \textbf{--} & \textbf{8,093} & \textbf{115.5} \\
 \bottomrule
 \end{tabular}
-\\[2pt]
-{\footnotesize $^\ddagger$Estimated SNR $= L_{90} - L_{10}$ (dB) on 25~ms frames. RMS in dBFS. *S03 and S04 exhibit digitally noise-gated pause floors ($L_{10} \approx -89$~dBFS).}
+\par\vspace{2pt}{\raggedright\scriptsize $^\ddagger$SNR $= L_{90} - L_{10}$ (dB) on 25~ms frames; RMS in dBFS. *S03/S04 have digitally noise-gated pause floors ($L_{10} \approx -89$~dBFS).\par}
 \end{table}
 
-\subsection{Audio Integrity, Stereo Analysis, and Preprocessing}
-Phase~1 validation verified 100\% file pairing, 8 unique audio and transcript SHA-256 hashes (maximum pairwise word-set Jaccard similarity $= 0.181$ between \texttt{S03} and \texttt{S04}), and uniform raw encoding (48,000~Hz, 2-channel stereo, 16-bit PCM; 70.12~min total). Phase~2 exploratory analysis (Table~\ref{tab:dataset}) confirmed 0.00\% digital clipping ($|x| \ge 0.999$), negligible DC offset ($\le 5.3\times 10^{-5}$), and $\le 0.04\%$ sub-80~Hz spectral energy (no 50~Hz mains hum). Across the corpus, 53.59~min (76.4\%) is active speech and 16.52~min (23.6\%) consists of pauses ($\ge 350$~ms).
+\section{Dataset and Acoustic Characterization}
+\subsection{Corpus Composition and Research Ethics}
+Our corpus comprises eight spontaneous interview recordings (S01--S08) paired with complete document-level UTF-8 human transcriptions collected under the BLP data collection protocol with participant informed consent. Anonymized speakers span seven Bangladeshi districts (Table~\ref{tab:dataset}): Kushtia (S01), Rangpur (S02), Narayanganj (S03, S04), Bhola (S05), Khulna (S06), Jhenaidah (S07), and Chandpur (S08). Each file captures multi-turn dialogue combining brief SCB interviewer prompts with extended regional narratives without timestamps or speaker tags. Raw audio and transcripts are withheld to protect participant privacy; all pipeline code and aggregate metrics are publicly released.\footnote{\url{https://github.com/imranonweb/BLP_BanglaRegionalLanguageProcessing}}
 
-Two key acoustic regimes emerged: (i)~\texttt{S03} and \texttt{S04} are bit-identical dual-mono ($r_{LR} = 1.000$) with digitally gated silence ($L_{10} = -89.56$ and $-89.01$~dBFS), whereas \texttt{S01}, \texttt{S02}, \texttt{S05}, \texttt{S06}, and \texttt{S07} exhibit distinct stereo channels ($r_{LR} \in [0.145, 0.722]$) with narrow 0.5~s windowed $L{-}R$ standard deviations (1.20--2.27~dB), indicating single stereo-array capture rather than isolated per-speaker lavaliers. Because $r_{LR} > 0$ everywhere, working copies were created via phase-safe averaging $x_{\text{mono}} = 0.5(x_L + x_R)$ followed by exact 3:1 polyphase anti-aliased decimation (48~kHz $\rightarrow$ 16~kHz PCM-16) using \texttt{scipy.signal.resample\_poly}. Original raw files remain untouched, and automatic spectral denoising or global gain normalization was deliberately omitted to avoid smearing Bangla aspirated stops and regional lenition cues.
+\subsection{Audio Integrity, Stereo Regimes, and Preprocessing}
+Validation confirmed 100\% WAV--TXT pairing, 8 unique SHA-256 hashes (max pairwise word-set Jaccard $= 0.181$), and uniform raw encoding (48~kHz, 2-channel stereo, 16-bit PCM; 70.12~min). Signal analysis (Table~\ref{tab:dataset}) verified 0.00\% clipping ($|x| \ge 0.999$), negligible DC offset ($\le 5.3\times 10^{-5}$), and $\le 0.04\%$ sub-80~Hz hum, with 53.59~min (76.4\%) active speech and 16.52~min (23.6\%) pauses ($\ge 350$~ms).
+
+Two acoustic regimes emerged: S03 and S04 are dual-mono ($r_{LR} = 1.000$) with digitally gated silence ($L_{10} \approx -89$~dBFS), whereas S01, S02, S05, S06, and S07 have distinct stereo channels ($r_{LR} \in [0.145, 0.722]$) with narrow 0.5~s windowed $L{-}R$ spread (1.20--2.27~dB), indicating single stereo-array capture. Since $r_{LR} > 0$ throughout, working copies were downmixed via $x_{\text{mono}} = 0.5(x_L + x_R)$ and decimated 3:1 (48~kHz $\rightarrow$ 16~kHz PCM-16) via anti-aliased polyphase filtering (\texttt{scipy.signal.\allowbreak resample\_poly}), omitting spectral denoising to preserve regional stop aspiration and lenition cues.
 
 \subsection{Deterministic Pause-Guided Chunking}
-Feeding unsegmented 5--11~minute recordings directly into Transformer encoders causes $O(T^2)$ VRAM exhaustion, while naive fixed-window slicing cuts words mid-syllable. Using energy-adaptive Voice Activity Detection (25~ms window, 10~ms hop, merging gaps $<350$~ms), consecutive speech bursts were grouped up to 18.0~s with boundaries placed strictly at pause midpoints (subdividing continuous monologues $>18$~s, such as \texttt{S08}'s 39.75~s burst, at the deepest 120~ms breath-energy valley). This produced \textbf{278 exact contiguous chunks} across \texttt{S01}--\texttt{S08} (min 3.19~s, mean 15.13~s, max 17.99~s; $\sum \Delta t_k = 4,207.00$~s, 0\% dropped or duplicated samples).
-
-\section{Experimental Methodology}
-\subsection{Evaluated Pretrained ASR Checkpoints}
-Table~\ref{tab:models} summarizes the eight open-source checkpoints evaluated zero-shot on identical 16~kHz mono chunks using an NVIDIA Tesla T4 GPU (14.56~GB VRAM).
+To avoid $O(T^2)$ Transformer VRAM exhaustion on 5--11~min files without slicing syllables, energy-adaptive Voice Activity Detection (25~ms frames, 10~ms hop, merging gaps $<350$~ms) grouped consecutive speech bursts up to 18.0~s at pause midpoints (splitting monologues $>18$~s, such as S08's 39.75~s burst, at the deepest 120~ms energy valley), yielding \textbf{278 contiguous chunks} (3.19--17.99~s, mean 15.13~s; $\sum \Delta t_k = 4,207.00$~s, 0\% sample loss).
 
 \begin{table}[!t]
 \centering
+\footnotesize
 \caption{Evaluated Pretrained ASR Models (Identical 278-Chunk Input)}
 \label{tab:models}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}llll@{}}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}lll@{}}
 \toprule
-\textbf{Model Key} & \textbf{Arch. / Params} & \textbf{Bengali Training Focus} & \textbf{License} \\
+\textbf{Model Alias} & \textbf{Architecture (Params)} & \textbf{Bengali Training Focus} \\
 \midrule
-\texttt{whisper\_small}~\cite{radford2023whisper} & Whisper-Sm (244M) & Zero-shot ($\sim$1.3h bn) & Apache-2.0 \\
-\texttt{bangla\_asr\_whisper\_small}~\cite{banglaspeech_banglaasr} & Whisper-Sm (244M) & CV Bengali ($\sim$400h) & MIT \\
-\texttt{tugstugi\_whisper\_medium}~\cite{bengaliai_conformer} & Whisper-Med (0.8B) & General Bangla (BD) & Apache-2.0 \\
-\texttt{tugstugi\_regional\_whisper\_medium}~\cite{dipto2025ben10} & Whisper-Med (0.8B) & Ben-10 Regional (BD) & Apache-2.0 \\
-\texttt{buzzasr\_bengali}~\cite{buzzasr2026bengali} & Whisper-Lg-v3 (1.55B) & Native tok, CV/FLEURS & MIT \\
-\texttt{whisper\_large\_v3\_turbo\_bn}~\cite{mozilla_whisper_turbo_bn} & Whisper-Turbo (0.8B) & CV-21 Bengali & Open* \\
-\texttt{bangla\_conformer}~\cite{rakib2023oodspeech} & Conformer-CTC (121M) & OOD-Speech (1,178h) & MIT \\
-\texttt{wav2vec2\_xlsr\_bn}~\cite{mukherjee_wav2vec2_bn} & Wav2Vec2-CTC (315M) & OpenSLR SLR53 (40k) & CC-BY-SA-4.0 \\
+Whisper-Sm~\cite{radford2023whisper} & Whisper-Small (244M) & Zero-shot ($\sim$1.3h bn) \\
+BanglaASR~\cite{banglaspeech_banglaasr} & Whisper-Small (244M) & Common Voice ($\sim$400h) \\
+Tugstugi-Med~\cite{bengaliai_conformer} & Whisper-Med (0.8B) & General Bangla (BD) \\
+Tugstugi-Reg~\cite{dipto2025ben10} & Whisper-Med (0.8B) & Ben-10 Regional (BD) \\
+BuzzASR-BN~\cite{buzzasr2026bengali} & Whisper-Lg-v3 (1.55B) & Native tok., CV/FLEURS \\
+Turbo-BN~\cite{mozilla_whisper_turbo_bn} & Whisper-Turbo (0.8B) & Common Voice 21 BN \\
+BanglaConformer~\cite{rakib2023oodspeech} & Conformer-CTC (121M) & OOD-Speech (1,178h) \\
+Wav2Vec2-BN~\cite{mukherjee_wav2vec2_bn} & Wav2Vec2-CTC (315M) & OpenSLR SLR53 (40k) \\
 \bottomrule
 \end{tabular}
-\\[2pt]
-{\footnotesize *Inherits Whisper/Mozilla guidelines. BD: Bangladeshi Bengali. CV: Mozilla Common Voice.}
+\par\vspace{2pt}{\raggedright\scriptsize Licenses: Apache-2.0 (Whisper-Sm, Tugstugi-Med/Reg); MIT (BanglaASR, BuzzASR-BN, BanglaConformer); CC-BY-SA-4.0 (Wav2Vec2-BN); Mozilla/Whisper open terms (Turbo-BN).\par}
 \end{table}
-
-All Whisper checkpoints ran deterministic greedy decoding (\texttt{num\_beams=1}, \texttt{do\_sample=False}, FP16, \texttt{max\_new\_tokens=300}). For multilingual checkpoints, Bengali transcription was locked (\texttt{language="bn"}, \texttt{task="transcribe"}), patching missing \texttt{lang\_to\_id} attributes in older \texttt{GenerationConfig} files via the matching OpenAI Whisper config; for \texttt{BuzzASR/bengali}, its native monolingual Bengali tokenizer and \texttt{generation\_config.json} (\texttt{decoder\_start\_token\_id=51866}) were preserved intact. Both CTC models ran greedy frame decoding without external language models.
-
-\subsection{Pre-Registered Bangla Text Normalization}
-A pre-evaluation Unicode audit of \texttt{S01.txt}--\texttt{S08.txt} uncovered 929 decomposed Bengali nukta sequences (\texttt{U+09A1/A2/AF + U+09BC}) and zero precomposed equivalents (\texttt{U+09DC/DD/DF}), alongside 169 Devanagari/Bengali dandas (\texttt{U+0964}), punctuation, and zero Latin characters. Because Unicode's Canonical Composition Exclusion Table prevents standard \texttt{NFC} from unifying \texttt{U+09A1+U+09BC} with \texttt{U+09DC}, naive string matching penalizes visually identical words. Both reference and hypothesis texts therefore underwent a pre-registered six-step normalizer: (1)~two-pass \texttt{NFD} $\rightarrow$ \texttt{NFC} canonicalization (unifying nukta letters and two-part vowel signs), (2)~removal of zero-width joiners/BOM (\texttt{U+200C/200D/FEFF}), (3)~Assamese variant mapping (\texttt{U+09F0}$\rightarrow$\texttt{U+09B0}, \texttt{U+09F1}$\rightarrow$\texttt{U+09AC}), (4)~punctuation/danda replacement with spaces, (5)~ASCII-to-Bengali digit mapping and Latin lowercasing, and (6)~single-space collapsing. Regional lexical and phonological spellings were \emph{never} altered or stemmed.
-
-\subsection{Metrics and Non-Parametric Statistical Design}
-Speaker-level WER and CER were computed via Levenshtein alignment (\texttt{jiwer}), preserving single inter-word spaces in CER to penalize word-boundary splits/merges. Corpus-level WER and CER were computed strictly via micro-aggregation across all eight speakers:
-\begin{equation}
-\text{WER}_{\text{corpus}} = \frac{\sum_{i=1}^{8} (S_i^w + D_i^w + I_i^w)}{\sum_{i=1}^{8} N_i^w}, \quad
-\text{CER}_{\text{corpus}} = \frac{\sum_{i=1}^{8} (S_i^c + D_i^c + I_i^c)}{\sum_{i=1}^{8} N_i^c}.
-\label{eq:micro}
-\end{equation}
-
-Because $N = 8$ speakers violates Gaussian assumptions and 6/7 districts have $N = 1$ (invalidating district-level ANOVA), confirmatory inference uses: (a)~the omnibus Friedman test with Kendall's concordance $W = \chi_F^2 / [N(K-1)]$ across matched speaker blocks (including a $K=7$ sensitivity check excluding zero-shot \texttt{whisper\_small}), and (b)~four pre-planned exact two-sided Wilcoxon signed-rank contrasts with Holm--Bonferroni correction~\cite{holm1979simple} ($m=4$, $\alpha=0.05$; exact minimum $p = 2/2^8 = 0.0078125$, yielding $p_{\text{holm}} = 0.03125$) and matched-pairs rank-biserial effect size $r_{\text{rb}}$. Acoustic-covariate Spearman $\rho$ tests are treated strictly as exploratory descriptive analyses.
-
-\section{Quantitative Results and Statistical Analysis}
 
 \begin{table*}[!t]
 \centering
+\footnotesize
 \caption{Corpus-Level Micro-Aggregated ASR Benchmark Across All 8 Speakers (8,093 Reference Words; 44,470 Normalized Characters)}
 \label{tab:main_results}
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}clrrrrrrrrrc@{}}
+\setlength{\tabcolsep}{4.3pt}
+\begin{tabular}{@{}clrrrrrrrrc@{}}
 \toprule
-\textbf{Rank} & \textbf{Model Key} & \textbf{WER (\%)} & \textbf{Sub (\%)} & \textbf{Del (\%)} & \textbf{Ins (\%)} & \textbf{CER (\%)} & \textbf{Len Ratio} & \textbf{BN (\%)} & \textbf{RTF} & \textbf{WER / CER Wins} \\
+\textbf{Rank} & \textbf{Model (Params)} & \textbf{WER (\%)} & \textbf{Sub (\%)} & \textbf{Del (\%)} & \textbf{Ins (\%)} & \textbf{CER (\%)} & \textbf{Len.\ Ratio} & \textbf{BN (\%)} & \textbf{RTF} & \textbf{Wins (W / C)} \\
 \midrule
-1 & \texttt{tugstugi\_whisper\_medium}          & \textbf{58.92} & 35.35 & 12.55 & 11.01 & \textbf{36.78} & \textbf{0.985} & 100.0 & 0.197 & \textbf{8/8} \;/\; 3/8 \\
-2 & \texttt{tugstugi\_regional\_whisper\_medium} & 64.28          & 39.66 & \textbf{5.39} & 19.23 & 37.20 & 1.138 & 100.0 & 0.256 & 0/8 \;/\; \textbf{5/8} \\
-3 & \texttt{buzzasr\_bengali}                  & 70.51          & 47.66 & 12.62 & 10.23 & 45.32 & 0.976 & 100.0 & 0.322 & 0/8 \;/\; 0/8 \\
-4 & \texttt{whisper\_large\_v3\_turbo\_bn}$^\dagger$ & 78.72    & 53.50 & 21.92 & 3.30  & 50.80 & 0.814 & 99.7  & 0.121 & 0/8 \;/\; 0/8 \\
-5 & \texttt{bangla\_conformer}                 & 84.47          & 19.34 & 64.93 & 0.20  & 72.10 & 0.353 & 100.0 & \textbf{0.006} & 0/8 \;/\; 0/8 \\
-6 & \texttt{bangla\_asr\_whisper\_small}$^\dagger$   & 85.89    & 52.48 & 32.10 & 1.31  & 58.71 & 0.692 & 99.7  & 0.236 & 0/8 \;/\; 0/8 \\
-7 & \texttt{wav2vec2\_xlsr\_bn}                & 90.16          & 52.16 & 37.85 & 0.16  & 55.87 & 0.623 & 100.0 & 0.015 & 0/8 \;/\; 0/8 \\
-8 & \texttt{whisper\_small} (zero-shot)        & 100.00         & 56.05 & 43.95 & 0.00  & 92.16* & 0.561 & 0.0   & 0.523$^\S$ & 0/8 \;/\; 0/8 \\
+1 & Tugstugi-Med (0.8B)            & \textbf{58.92} & 35.35 & 12.55 & 11.01 & \textbf{36.78} & \textbf{0.985} & 100.0 & 0.197 & \textbf{8/8} \;/\; 3/8 \\
+2 & Tugstugi-Reg (0.8B)            & 64.28          & 39.66 & \textbf{5.39} & 19.23 & 37.20 & 1.138 & 100.0 & 0.256 & 0/8 \;/\; \textbf{5/8} \\
+3 & BuzzASR-BN (1.55B)             & 70.51          & 47.66 & 12.62 & 10.23 & 45.32 & 0.976 & 100.0 & 0.322 & 0/8 \;/\; 0/8 \\
+4 & Turbo-BN$^\dagger$ (0.8B)      & 78.72          & 53.50 & 21.92 & 3.30  & 50.80 & 0.814 & 99.7  & 0.121 & 0/8 \;/\; 0/8 \\
+5 & BanglaConformer (121M)         & 84.47          & 19.34 & 64.93 & 0.20  & 72.10 & 0.353 & 100.0 & \textbf{0.006} & 0/8 \;/\; 0/8 \\
+6 & BanglaASR$^\dagger$ (244M)     & 85.89          & 52.48 & 32.10 & 1.31  & 58.71 & 0.692 & 99.7  & 0.236 & 0/8 \;/\; 0/8 \\
+7 & Wav2Vec2-BN (315M)             & 90.16          & 52.16 & 37.85 & 0.16  & 55.87 & 0.623 & 100.0 & 0.015 & 0/8 \;/\; 0/8 \\
+8 & Whisper-Sm (244M, zero-shot)   & 100.00         & 56.05 & 43.95 & 0.00  & 92.16* & 0.561 & 0.0   & 0.523$^\S$ & 0/8 \;/\; 0/8 \\
 \bottomrule
 \end{tabular}
-\\[3pt]
-{\footnotesize *Includes matching inter-word spaces; non-space CER is 103.11\%. $^\dagger$Default OpenAI byte-BPE models experienced 50.0--65.5\% chunk truncation at \texttt{max\_new\_tokens=300} (Section~\ref{sec:fertility}). $^\S$Measured over S06--S08 (1,447~s) in the final Colab T4 session. RTF $= T_{\text{infer}}/T_{\text{audio}}$ on Tesla T4.}
+\par\vspace{2pt}{\raggedright\scriptsize *Includes matching inter-word spaces; non-space CER is 103.11\%. $^\dagger$Default OpenAI byte-BPE models experienced 50.0--65.5\% chunk truncation at \texttt{max\_\allowbreak new\_\allowbreak tokens=300} (Section~\ref{sec:fertility}). $^\S$Measured over S06--S08 (1,447~s) on Colab Tesla T4. RTF $= T_{\text{infer}}/T_{\text{audio}}$.\par}
 \end{table*}
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/fig05_model_wer_cer_and_sdi.pdf}
-\caption{Corpus-level micro-aggregated WER and CER across all eight pretrained ASR models (a) alongside word-level Substitution, Deletion, and Insertion decomposition (b). Bangladeshi-focused Whisper-Medium models substantially outperform larger read-speech Whisper-Large-v3 and CTC baselines.}
+\includegraphics[width=0.66\textwidth]{figures/fig05_model_wer_cer_and_sdi.pdf}
+\caption{Corpus-level micro-aggregated WER and CER across all eight pretrained ASR models (a) and word-level Substitution, Deletion, and Insertion decomposition (b). Bangladeshi-focused Whisper-Medium models outperform larger read-speech Whisper-Large-v3 and CTC baselines.}
 \label{fig:wer_cer}
 \end{figure*}
 
+\section{Experimental Methodology}
+\subsection{Evaluated Pretrained Checkpoints and Decoding}
+Table~\ref{tab:models} summarizes the eight checkpoints evaluated zero-shot on identical 16~kHz mono chunks on an NVIDIA Tesla T4 GPU (14.56~GB VRAM). Whisper models ran deterministic FP16 greedy decoding (\texttt{num\_\allowbreak beams=1}, \texttt{do\_\allowbreak sample=False}, \texttt{max\_\allowbreak new\_\allowbreak tokens=300}). Multilingual Whisper models forced Bengali transcription (\texttt{language="bn"} and \texttt{task=\allowbreak "transcribe"}), patching missing \texttt{lang\_\allowbreak to\_id} maps from matching OpenAI configs, whereas BuzzASR-BN used its native monolingual Bengali tokenizer (\texttt{decoder\_\allowbreak start\_\allowbreak token\_id=\allowbreak 51866}). Both CTC models used greedy decoding without external language models.
+
+\subsection{Pre-Registered Bangla Text Normalization}
+Auditing human transcripts S01--S08 revealed 929 decomposed Bengali nukta sequences (\texttt{U+09A1/\allowbreak A2/\allowbreak AF+\allowbreak U+09BC}) versus zero precomposed forms (\texttt{U+09DC/\allowbreak DD/\allowbreak DF}) and 169 dandas (\texttt{U+0964}). Because Unicode Canonical Composition Exclusion prevents single-pass \texttt{NFC} from unifying \texttt{U+09A1+\allowbreak U+09BC} with \texttt{U+09DC}, naive evaluation penalizes visually identical words. References and hypotheses therefore underwent a pre-registered six-step normalizer: (1)~two-pass \texttt{NFD} $\rightarrow$ \texttt{NFC} canonicalization, (2)~zero-width joiner/BOM stripping (\texttt{U+200C/\allowbreak 200D/\allowbreak FEFF}), (3)~Assamese character unification (\texttt{U+09F0}$\rightarrow$\texttt{U+09B0}, \texttt{U+09F1}$\rightarrow$\texttt{U+09AC}), (4)~punctuation/danda spacing, (5)~ASCII-to-Bengali digit mapping and Latin lowercasing, and (6)~whitespace collapsing. Regional lexical spellings were strictly preserved.
+
+\subsection{Metrics and Non-Parametric Statistical Design}
+Speaker WER and CER were computed via Levenshtein alignment (\texttt{jiwer}), retaining single spaces in CER to penalize word-boundary errors. Corpus metrics use exact micro-aggregation across all $N=8$ speakers:
+\begin{equation}
+\begin{aligned}
+\text{WER}_{\text{corpus}} &= \frac{\sum_{i=1}^{8} (S_i^w + D_i^w + I_i^w)}{\sum_{i=1}^{8} N_i^w}, \\
+\text{CER}_{\text{corpus}} &= \frac{\sum_{i=1}^{8} (S_i^c + D_i^c + I_i^c)}{\sum_{i=1}^{8} N_i^c}.
+\end{aligned}
+\label{eq:micro}
+\end{equation}
+Because $N = 8$ violates Gaussian assumptions and 6/7 districts have $N = 1$ (precluding district ANOVA), confirmatory inference uses: (a)~the omnibus Friedman test with Kendall's $W = \chi_F^2 / [N(K-1)]$ ($K=8$, plus $K=7$ excluding Whisper-Sm), and (b)~four pre-planned exact two-sided Wilcoxon signed-rank contrasts with Holm--Bonferroni adjustment~\cite{holm1979simple} ($m=4$, $\alpha=0.05$; minimum $p_{\text{exact}} = 2/2^8 = 0.0078125$, giving $p_{\text{holm}} = 0.03125$) and rank-biserial effect size $r_{\text{rb}}$. Spearman $\rho$ acoustic correlations are strictly exploratory.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/fig06_speaker_model_heatmaps.pdf}
+\caption{Speaker-by-model WER (a) and CER (b) heatmaps across eight speakers and seven districts (boxed stars denote row winners), showing Tugstugi-Med's 8/8 WER wins, Tugstugi-Reg's 5/8 CER wins (25.48\% on S03), and BanglaConformer's deletion degradation on noise-gated S03/S04.}
+\label{fig:heatmaps}
+\end{figure*}
+
+\section{Quantitative Results and Statistical Analysis}
 \subsection{Overall Benchmark Performance (RQ1 \& RQ2)}
-Table~\ref{tab:main_results} and Fig.~\ref{fig:wer_cer} reveal a stark stratification across the eight models:
+Table~\ref{tab:main_results} and Fig.~\ref{fig:wer_cer} highlight four core findings:
 \begin{itemize}
-    \item \textbf{Domain Alignment Beats $2\times$ Scale:} \texttt{tugstugi\_whisper\_medium} ($\sim$0.8B) achieves the lowest Corpus WER (58.92\%, winning 8/8 speakers; macro mean $58.30 \pm 6.19\%$) and lowest Corpus CER (36.78\%; macro mean $36.16 \pm 5.83\%$), outperforming the nearly $2\times$ larger \texttt{BuzzASR/bengali} ($\sim$1.55B; 70.51\% WER, 45.32\% CER) on every speaker by a median of 10.63~pp WER and 8.04~pp CER. Both read-speech specialists (\texttt{BuzzASR/bengali} and \texttt{whisper\_large\_v3\_turbo\_bn}) suffer a $+45$ to $+68$~pp domain-shift jump relative to their published Common Voice/FLEURS benchmarks~\cite{buzzasr2026bengali,mozilla_whisper_turbo_bn}.
-    \item \textbf{General vs.\ Regional \texttt{tugstugi} Trade-Off:} Although \texttt{tugstugi\_whisper\_medium} sweeps 8/8 speakers on strict WER, \texttt{tugstugi\_regional\_whisper\_medium} wins 5/8 speakers on CER (reaching 25.48\% on \texttt{S03}), matches 231 more exact words (4,447 vs.\ 4,216), and reduces deletions by 57\% (5.39\% vs.\ 12.55\%). Its higher WER (64.28\%) stems from a 19.23\% insertion rate (length ratio 1.138).
-    \item \textbf{CTC Read-Speech Divergence:} \texttt{bangla\_conformer} under-emits severely (64.93\% deletions, length ratio 0.353), yielding 84.47\% WER and 72.10\% CER, whereas character-level \texttt{wav2vec2\_xlsr\_bn} retains far more phonetic content (55.87\% CER despite 90.16\% WER).
-    \item \textbf{Zero-Shot Multilingual Collapse:} \texttt{openai/whisper-small} produced only a single Bengali character across all 278 chunks (0.00\% Bengali; 44.03\% Devanagari phonetic Bangla transliteration, 41.01\% Kannada, 10.02\% Telugu due to 225/278 retry loops), scoring 100.00\% WER and 92.16\% CER (103.11\% without spaces).
+    \item \textbf{Domain Alignment Beats $2\times$ Scale:} Tugstugi-Med ($\sim$0.8B) achieves the lowest Corpus WER (58.92\%, 8/8 wins; macro $58.30 \pm 6.19\%$) and CER (36.78\%; macro $36.16 \pm 5.83\%$), beating $\sim$1.55B BuzzASR-BN (70.51\% WER, 45.32\% CER) on every speaker by a median of 10.63~pp WER and 8.04~pp CER. Read-speech specialists (BuzzASR-BN, Turbo-BN) degrade by $+45$ to $+68$~pp vs.\ clean benchmarks~\cite{buzzasr2026bengali,mozilla_whisper_turbo_bn}.
+    \item \textbf{General vs.\ Regional Whisper:} Tugstugi-Med wins 8/8 speakers on WER, while Tugstugi-Reg wins 5/8 on CER (25.48\% on S03), matches 231 more exact words (4,447 vs.\ 4,216), and cuts deletions by 57\% (5.39\% vs.\ 12.55\%); its 64.28\% WER reflects 19.23\% insertions (ratio 1.138).
+    \item \textbf{CTC Under-Emission:} BanglaConformer suffers 64.93\% deletions (ratio 0.353; 84.47\% WER, 72.10\% CER), whereas character-CTC Wav2Vec2-BN retains stronger phonetic content (55.87\% CER at 90.16\% WER).
+    \item \textbf{Zero-Shot Collapse:} Whisper-Sm output just 1 Bengali char across 278 chunks (0.0\% BN; 44.03\% Devanagari, 41.01\% Kannada, 10.02\% Telugu across 225/278 retries), scoring 100.00\% WER and 92.16\% CER.
 \end{itemize}
 
 \begin{table}[!t]
 \centering
+\footnotesize
 \caption{Non-Parametric Statistical Tests Across $N=8$ Matched Speakers}
 \label{tab:stats}
-\setlength{\tabcolsep}{3.2pt}
+\setlength{\tabcolsep}{2.1pt}
 \begin{tabular}{@{}llccccc@{}}
 \toprule
-\multicolumn{7}{l}{\textbf{(a) Omnibus Friedman Test \& Kendall's Concordance ($W$)}} \\
+\multicolumn{7}{@{}l}{\textbf{(a) Omnibus Friedman Test \& Kendall's Concordance ($W$)}} \\
 \midrule
-\textbf{Metric} & \textbf{Subset} & \textbf{$K$} & \textbf{$\chi_F^2$} & \textbf{$df$} & \textbf{$p$-value} & \textbf{$W$} \\
+\textbf{Met.} & \textbf{Model Set} & \textbf{$K$} & \textbf{$\chi_F^2$} & \textbf{$df$} & \textbf{$p$-value} & \textbf{$W$} \\
 \midrule
 WER & All models & 8 & 53.125 & 7 & $3.50\times 10^{-9}$ & 0.949 \\
-WER & Excl.\ \texttt{whisper\_sm} & 7 & 44.304 & 6 & $6.44\times 10^{-8}$ & 0.923 \\
+WER & Excl.\ Wh-Sm & 7 & 44.304 & 6 & $6.44\times 10^{-8}$ & 0.923 \\
 CER & All models & 8 & 53.250 & 7 & $3.31\times 10^{-9}$ & 0.951 \\
-CER & Excl.\ \texttt{whisper\_sm} & 7 & 44.464 & 6 & $5.98\times 10^{-8}$ & 0.926 \\
+CER & Excl.\ Wh-Sm & 7 & 44.464 & 6 & $5.98\times 10^{-8}$ & 0.926 \\
 \midrule
-\multicolumn{7}{l}{\textbf{(b) Pre-Planned Exact Wilcoxon Tests (Holm--Bonferroni, $m=4$)}} \\
+\multicolumn{7}{@{}l}{\textbf{(b) Pre-Planned Exact Wilcoxon Tests (Holm--Bonferroni, $m=4$)}} \\
 \midrule
 \textbf{ID} & \textbf{Contrast (A vs.\ B)} & \textbf{Met.} & \textbf{Wins} & \textbf{$\Delta_{\text{med}}$} & \textbf{$p_{\text{holm}}$} & \textbf{$r_{\text{rb}}$} \\
 \midrule
-C1 & \texttt{tugstugi\_med} vs.\ \texttt{reg} & WER & 8/0 & $+$5.57 & \textbf{0.031} & 1.00 \\
-C1 & \texttt{tugstugi\_med} vs.\ \texttt{reg} & CER & 3/5 & $-$0.77 & 0.945 & $-$0.06 \\
-C2 & \texttt{tugstugi\_med} vs.\ \texttt{buzzasr} & WER & 8/0 & $+$10.63 & \textbf{0.031} & 1.00 \\
-C2 & \texttt{tugstugi\_med} vs.\ \texttt{buzzasr} & CER & 8/0 & $+$8.04 & \textbf{0.031} & 1.00 \\
-C3 & \texttt{BanglaASR} vs.\ \texttt{whisper\_sm} & WER & 8/0 & $+$13.02 & \textbf{0.031} & 1.00 \\
-C3 & \texttt{BanglaASR} vs.\ \texttt{whisper\_sm} & CER & 8/0 & $+$33.91 & \textbf{0.031} & 1.00 \\
-C4 & \texttt{tugstugi\_med} vs.\ \texttt{conformer} & WER & 8/0 & $+$27.00 & \textbf{0.031} & 1.00 \\
-C4 & \texttt{tugstugi\_med} vs.\ \texttt{wav2vec2} & CER & 8/0 & $+$18.06 & \textbf{0.031} & 1.00 \\
+C1 & Tug-Med vs.\ Reg & WER & 8/0 & $+$5.57 & \textbf{0.031} & 1.00 \\
+C1 & Tug-Med vs.\ Reg & CER & 3/5 & $-$0.77 & 0.945 & $-$0.06 \\
+C2 & Tug-Med vs.\ Buzz & WER & 8/0 & $+$10.63 & \textbf{0.031} & 1.00 \\
+C2 & Tug-Med vs.\ Buzz & CER & 8/0 & $+$8.04 & \textbf{0.031} & 1.00 \\
+C3 & BanglaASR vs.\ Wh-Sm & WER & 8/0 & $+$13.02 & \textbf{0.031} & 1.00 \\
+C3 & BanglaASR vs.\ Wh-Sm & CER & 8/0 & $+$33.91 & \textbf{0.031} & 1.00 \\
+C4 & Tug-Med vs.\ Conf & WER & 8/0 & $+$27.00 & \textbf{0.031} & 1.00 \\
+C4 & Tug-Med vs.\ W2V2 & CER & 8/0 & $+$18.06 & \textbf{0.031} & 1.00 \\
 \bottomrule
 \end{tabular}
-\\[2pt]
-{\footnotesize $\Delta_{\text{med}} = \text{median}(B_i - A_i)$ in percentage points (pp); positive values favor Model A. Exact unadjusted $p = 0.00781$ for all 8/0 contrasts.}
+\par\vspace{2pt}{\raggedright\scriptsize $\Delta_{\text{med}} = \text{median}(B_i - A_i)$ in pp; positive favors A. Exact $p = 0.00781$ for 8/0 splits.\par}
 \end{table}
 
-\subsection{Statistical Significance and Speaker Variability (RQ2 \& RQ3)}
-Table~\ref{tab:stats} confirms overwhelming global ranking consistency ($W \approx 0.95$, $p < 10^{-8}$ even after removing \texttt{whisper\_small}). After Holm--Bonferroni correction, \texttt{tugstugi\_whisper\_medium} significantly beats \texttt{buzzasr\_bengali} (C2) and the strongest CTC baselines (C4) on both WER and CER ($p_{\text{holm}} = 0.031$, $r_{\text{rb}} = 1.00$), and 400~h Bengali fine-tuning significantly improves 244M Whisper-Small (C3). Crucially, Contrast~C1 shows a significant WER advantage for general \texttt{tugstugi} ($p_{\text{holm}} = 0.031$) but \emph{no significant CER difference} against regional \texttt{tugstugi} ($p = 0.945$, $r_{\text{rb}} = -0.06$).
-
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.96\textwidth]{figures/fig06_speaker_model_heatmaps.pdf}
-\caption{Speaker-by-model WER (a) and CER (b) heatmaps across all eight speakers and seven districts. Boxed starred cells mark row winners. Note the split between \texttt{tugstugi\_whisper\_medium} (8/8 WER wins) and \texttt{tugstugi\_regional\_whisper\_medium} (5/8 CER wins, minimum 25.48\% on S03), as well as \texttt{bangla\_conformer}'s degradation on noise-gated S03/S04.}
-\label{fig:heatmaps}
-\end{figure*}
-
-Fig.~\ref{fig:heatmaps} illustrates substantial inter-speaker variability. \texttt{S01} (Kushtia, linguistically closest to SCB despite having the lowest ambient SNR at 15.61~dB) achieved the lowest WER under \texttt{tugstugi\_whisper\_medium} (50.13\%) and \texttt{bangla\_conformer} (72.28\%). Even within the same district under identical noise-gated recording settings, Narayanganj speakers \texttt{S03} and \texttt{S04} diverged by 10.53~pp WER (50.66\% vs.\ 61.19\%) and 11.53~pp CER (28.78\% vs.\ 40.31\%), underscoring strong speaker-level variance. Exploratory unadjusted Spearman correlations ($N=8$) showed that higher apparent SNR did not reduce error; for \texttt{bangla\_conformer}, higher SNR coincided with worse CER ($\rho = +0.810$) and shorter outputs ($\rho = -0.786$) because digital noise gating on \texttt{S03}/\texttt{S04} coincided with 84.2--88.3\% word deletion collapse.
-
-\subsection{Bengali Token Fertility, UTF-8 Decoding, and Speed--Accuracy Trade-Offs}
-\label{sec:fertility}
-Auditing per-chunk decoder lengths revealed an important engineering bottleneck (Fig.~\ref{fig:fertility}a). Checkpoints with Bengali-adapted tokenizers require only 3.73 (\texttt{tugstugi\_medium}), 4.16 (\texttt{tugstugi\_regional}), and 4.29 (\texttt{BuzzASR/bengali}) generated tokens per Bengali word, triggering 0.0--1.8\% cap hits at \texttt{max\_new\_tokens=300}. In contrast, checkpoints retaining OpenAI's default byte-level BPE tokenizer require 11.87--12.46 tokens/word ($3\times$ higher fertility), causing 65.5\% (182/278) of \texttt{whisper\_large\_v3\_turbo\_bn} chunks and 50.0\% (139/278) of \texttt{bangla\_asr\_whisper\_small} chunks to truncate after $\sim$25 words. Importantly, the top three rankings are completely free of truncation bias.
-
-Additionally, an initial pilot run applying \texttt{no\_repeat\_ngram\_size=4} as a loop guard on byte-level BPE caused mid-character UTF-8 byte corruption (\texttt{U+FFFD}) on 76/278 \texttt{BanglaASR} chunks (77.0\% Bengali script, 73.38\% CER). Replacing it with gentle \texttt{repetition\_penalty=1.15} raised \texttt{BanglaASR} Bengali script purity to 99.72\% and cut CER by 14.67~pp (58.71\%; \texttt{S08} improved by 44.31~pp). On the T4 Pareto frontier (Fig.~\ref{fig:fertility}b), CTC models run $13\times$--$33\times$ faster (\texttt{bangla\_conformer}: 169.5$\times$ real-time, \texttt{wav2vec2\_xlsr\_bn}: 68.0$\times$) than \texttt{tugstugi\_whisper\_medium} (5.08$\times$ real-time), but at an 18--35~pp CER cost.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/fig07_fertility_and_pareto.pdf}
-\caption{Bengali token fertility and 300-token truncation rates across all six Whisper checkpoints (a), and the accuracy--speed Pareto frontier across all eight models on a Tesla T4 GPU (b). Default byte-BPE models consume $\sim 3\times$ more tokens per word than Bengali-adapted tokenizers.}
+\includegraphics[width=0.66\textwidth]{figures/fig07_fertility_and_pareto.pdf}
+\caption{Bengali token fertility and 300-token truncation rates across six Whisper checkpoints (a), and accuracy--speed Pareto frontier across all eight models on a Tesla T4 GPU (b). Default byte-BPE tokenizers consume $\sim 3\times$ more tokens per Bengali word than adapted tokenizers.}
 \label{fig:fertility}
 \end{figure*}
 
-\section{Linguistic Error Analysis and Discussion}
+\subsection{Statistical Significance and Speaker Variability (RQ2 \& RQ3)}
+Table~\ref{tab:stats} confirms strong ranking concordance ($W \approx 0.95$, $p < 10^{-8}$; $W > 0.92$ excluding Whisper-Sm). After Holm--Bonferroni correction, Tugstugi-Med significantly beats BuzzASR-BN (C2) and the best CTC models (C4) on WER and CER ($p_{\text{holm}} = 0.031$, $r_{\text{rb}} = 1.00$), and Bengali fine-tuning significantly improves 244M Whisper-Small (C3). Contrast~C1 shows a significant WER edge for Tugstugi-Med ($p_{\text{holm}} = 0.031$) but \emph{no significant CER difference} against Tugstugi-Reg ($p = 0.945$, $r_{\text{rb}} = -0.06$).
+
+Fig.~\ref{fig:heatmaps} shows substantial speaker variability. S01 (Kushtia, closest to SCB despite lowest SNR at 15.6~dB) achieved the lowest WER on Tugstugi-Med (50.13\%) and BanglaConformer (72.28\%). Conversely, Narayanganj speakers S03 and S04 under identical noise-gated setups diverged by 10.53~pp WER (50.66\% vs.\ 61.19\%) and 11.53~pp CER (28.78\% vs.\ 40.31\%). Exploratory Spearman tests ($N=8$) found no error decrease with higher SNR; on BanglaConformer, higher SNR coincided with worse CER ($\rho = +0.810$) as digitally gated S03/S04 induced 84.2--88.3\% word deletions.
+
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/fig08_error_profile_and_insertions.pdf}
-\caption{Character-level closeness of 1-to-1 word substitutions across the seven Bengali-producing models (a), and speaker-wise long insertion bursts ($\ge 4$ words) for the top three models (b), distinguishing cross-model omitted spoken clauses (S07) from isolated ASR repetition loops (BuzzASR on S05).}
+\includegraphics[width=0.66\textwidth]{figures/fig08_error_profile_and_insertions.pdf}
+\caption{Character-level closeness of 1-to-1 word substitutions across seven Bengali-producing models (a), and long insertion bursts ($\ge 4$ words) for the top three models (b), separating cross-model omitted spoken clauses (S07) from isolated ASR repetition loops (BuzzASR-BN on S05).}
 \label{fig:errors}
 \end{figure*}
 
+\subsection{Token Fertility, UTF-8 Decoding, and Speed--Accuracy}
+\label{sec:fertility}
+Per-chunk token counts expose an overlooked tokenizer bottleneck (Fig.~\ref{fig:fertility}a). Bengali-adapted tokenizers emit 3.73 (Tugstugi-Med), 4.16 (Tugstugi-Reg), and 4.29 (BuzzASR-BN) tokens/word (0.0--1.8\% cap hits at \texttt{max\_\allowbreak new\_\allowbreak tokens=300}). Models retaining OpenAI's byte-BPE require 11.87--12.46 tokens/word ($3\times$ fertility), truncating 65.5\% (182/278) of Turbo-BN and 50.0\% (139/278) of BanglaASR chunks after $\sim$25 words while leaving top-three rankings intact.
+
+Furthermore, applying \texttt{no\_repeat\_\allowbreak ngram\_size=4} to byte-BPE split multi-byte UTF-8 sequences (\texttt{U+FFFD}) on 76/278 BanglaASR chunks (77.0\% BN script, 73.38\% CER); using \texttt{repetition\_\allowbreak penalty=1.15} restored 99.72\% BN purity and cut CER by 14.67~pp (58.71\%; S08 improved by 44.31~pp). On the T4 Pareto frontier (Fig.~\ref{fig:fertility}b), CTC models run $13\times$--$33\times$ faster (BanglaConformer: 169.5$\times$ real-time; Wav2Vec2-BN: 68.0$\times$) than Tugstugi-Med (5.08$\times$) at an 18--35~pp CER cost.
+
 \begin{table*}[!t]
 \centering
-\caption{Eight-Category Linguistic and System Error Taxonomy (Strictly De-Identified Romanized Bangla Examples Across All 7 Districts)}
+\footnotesize
+\renewcommand{\arraystretch}{0.94}
+\caption{Eight-Category Linguistic and System Error Taxonomy (De-Identified Romanized Bangla Examples Across All 7 Districts)}
 \label{tab:taxonomy}
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}p{3.1cm}p{1.9cm}p{5.1cm}p{6.8cm}@{}}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{5.5cm}>{\raggedright\arraybackslash}p{7.3cm}@{}}
 \toprule
-\textbf{Error Category} & \textbf{Districts} & \textbf{Observed Pair (Ref $\rightarrow$ Hyp, Romanized)} & \textbf{Mechanism / Impact} \\
+\textbf{Error Category} & \textbf{Speakers} & \textbf{Observed Pair (Ref $\rightarrow$ Hyp, Romanized)} & \textbf{Linguistic / System Mechanism} \\
 \midrule
-1. Dialect Erasure vs.\ Faithfulness & S01, S02, S03, S04, S05, S08 & \textit{parmu}$\rightarrow$\textit{parbo}; \textit{polapain}$\rightarrow$\textit{prolobhon}; \textit{amra}$\rightarrow$\textit{hamra}; \textit{kheyecho}$\rightarrow$\textit{khaicho} & General ASR overwrites dialect into SCB; regional ASR preserves dialect but incurs WER penalty against SCB-leaning references. \\
-2. Phonological Shifts & S01, S02, S04, S05, S08 & \textit{bhashay}$\rightarrow$\textit{basay} (`language'$\rightarrow$`home'); \textit{kotha}$\rightarrow$\textit{kota}; \textit{paren}$\rightarrow$\textit{faren}; \textit{skule}$\rightarrow$\textit{iskule}; \textit{hoilo}$\rightarrow$\textit{oilo} & Stop deaspiration, bilabial /p/$\rightarrow$/f/, prothetic /i/-epenthesis, and h-dropping cause 1-char substitutions. \\
-3. Code-Switching / Loanwords & S04, S05, S06, S07, S08 & \textit{komiuniket}$\rightarrow$\textit{komnikat}; \textit{sir-go}$\rightarrow$\textit{sarkor}; \textit{lonch}$\rightarrow$\textit{lokkho}; \textit{unibharsitir}$\leftrightarrow$\textit{yunibharsitir} & Acoustic garbling of English stems (+ dialect suffixes) and unstable Bangla transliteration norms. \\
-4. Local Toponyms \& Proper Nouns & S03, S04, S05, S07 & \textit{Chashara}$\rightarrow$\textit{chashara} (`farmers'); \textit{Tetulia}$\rightarrow$\textit{ar}; \textit{Narayanganje}$\rightarrow$\textit{onayon bochore} (Med.) & Out-of-vocabulary district, river, and sports names; \texttt{tugstugi\_reg} correctly recognized \textit{Narayanganje}. \\
-5. Orthographic \& Spacing Variants & All (S01--S08) & \textit{chilo}$\leftrightarrow$\textit{chilo} (-o vs.\ -o-kar); \textit{kono}$\leftrightarrow$\textit{kon}; \textit{shob shomoy}$\leftrightarrow$\textit{shobshomoy} & Phonetically identical spellings and compound splits inflate WER despite minimal CER impact (38\% $d{=}1$ in Reg.). \\
-6. Disfluencies \& Fillers & All (S01--S08) & Fillers (\textit{to, accha, ha, mane}); 1-gram repeats (Ref: 123; Med: 78; Reg: 173) & General model smooths disfluencies (21.9\% of Del); regional model transcribes fillers verbatim (18.1\% of Ins). \\
-7. Reference Omissions \& Typos & S01, S02, S05, S07, S08 & \textit{chesta}$\rightarrow$\textit{cheshta}; \textit{kisu}$\rightarrow$\textit{kichu}; S08 interviewer time cue; S07 multi-model clauses & Cross-model consensus (0--1 3-gram repeats) proves untranscribed speech and minor typos inflate apparent WER. \\
-8. Architectural Failure Modes & Corpus-wide & \texttt{whisper\_sm} 0\% BN; \texttt{conformer} 64.9\% Del; \texttt{turbo\_bn} 65.5\% cap; \texttt{buzzasr} S05 44$\times$ 3-gram loop & Script collapse, CTC \texttt{<blank>} deletion on gated audio, byte-BPE truncation, and isolated Seq2Seq repetition loops. \\
+1. Dialect Erasure vs.\ Faithfulness & S01--S05, S08 & \textit{parmu}$\rightarrow$\textit{parbo}; \textit{polapain}$\rightarrow$\textit{prolobhon}; \textit{amra}$\rightarrow$\textit{hamra}; \textit{kheyecho}$\rightarrow$\textit{khaicho} & General ASR maps dialect to SCB; regional ASR preserves dialect but incurs WER penalty against SCB-leaning references. \\
+2. Phonological Shifts & S01, S02, S04, S05, S08 & \textit{bhashay}$\rightarrow$\textit{basay} (`language'$\rightarrow$`home'); \textit{kotha}$\rightarrow$\textit{kota}; \textit{paren}$\rightarrow$\textit{faren}; \textit{skule}$\rightarrow$\textit{iskule} & Deaspiration, bilabial /p/$\rightarrow$/f/, prothetic /i/-epenthesis, and h-dropping (\textit{hoilo}$\rightarrow$\textit{oilo}) cause 1-char substitutions. \\
+3. Code-Switching \& Loanwords & S04--S08 & \textit{komiuniket}$\rightarrow$\textit{komnikat}; \textit{sir-go}$\rightarrow$\textit{sarkor}; \textit{lonch}$\rightarrow$\textit{lokkho}; \textit{unibharsitir}$\leftrightarrow$\textit{yunibharsitir} & Acoustic garbling of English stems carrying regional suffixes and non-unique Bangla transliteration. \\
+4. Local Toponyms \& Proper Nouns & S03--S05, S07 & \textit{Chashara}$\rightarrow$\textit{chashara} (`farmers'); \textit{Tetulia}$\rightarrow$\textit{ar}; \textit{Narayanganje}$\rightarrow$\textit{onayon bochore} & Unseen local place, river, and sports names; Tugstugi-Reg accurately recovered \textit{Narayanganje}. \\
+5. Orthographic \& Spacing Variants & S01--S08 & \textit{chilo}$\leftrightarrow$\textit{chilo} (-o vs.\ -o-kar); \textit{kono}$\leftrightarrow$\textit{kon}; \textit{shob shomoy}$\leftrightarrow$\textit{shobshomoy} & Homophonous spellings and compound splits inflate WER with minimal CER impact (38.0\% $d{=}1$ subs in Reg.). \\
+6. Disfluencies \& Fillers & S01--S08 & Fillers (\textit{to, accha, ha, mane}); 1-gram repeats (Ref: 123; Med: 78; Reg: 173) & Tugstugi-Med smooths fillers (21.9\% of Del); Tugstugi-Reg transcribes fillers verbatim (18.1\% of Ins). \\
+7. Reference Omissions \& Typos & S01, S02, S05, S07, S08 & \textit{chesta}$\rightarrow$\textit{cheshta}; \textit{kisu}$\rightarrow$\textit{kichu}; S08 time cue; S07 consensus clauses & Multi-model agreement (0--1 3-gram repeats) shows untranscribed clauses and minor typos inflate WER. \\
+8. Architectural Failures & Corpus-wide & Whisper-Sm 0\% BN; Conformer 64.9\% Del; Turbo-BN 65.5\% cap; BuzzASR S05 44$\times$ loop & Script collapse, CTC blank collapse on gated silence, byte-BPE truncation, and isolated Seq2Seq loops. \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
+\section{Linguistic Error Analysis and Discussion}
 \subsection{Qualitative Error Profile (RQ4)}
-Moving beyond scalar WER/CER, Fig.~\ref{fig:errors}a reveals why CER diverges sharply from WER: in \texttt{tugstugi\_regional\_whisper\_medium}, 38.0\% of all 1-to-1 substitutions differ by a \emph{single character} and 62.6\% have $\ge 50\%$ character similarity (58.1\% in \texttt{tugstugi\_whisper\_medium}), whereas 74.6\% of \texttt{bangla\_conformer}'s substitutions are distant lexical mismatches.
-
-Table~\ref{tab:taxonomy} organizes verified alignment evidence into eight categories across all seven districts. Two diagnostic findings stand out:
+Fig.~\ref{fig:errors}a explains the WER--CER gap: in Tugstugi-Reg, 38.0\% of 1-to-1 substitutions differ by a \emph{single character} and 62.6\% reach $\ge 50\%$ character similarity (58.1\% in Tugstugi-Med), whereas 74.6\% of BanglaConformer substitutions are distant mismatches. Table~\ref{tab:taxonomy} synthesizes alignment evidence into eight categories, revealing two key phenomena:
 \begin{enumerate}
-    \item \textbf{Dialect Erasure vs.\ Orthographic Faithfulness:} General \texttt{tugstugi\_whisper\_medium} systematically maps regional verbs and nouns into SCB (\textit{parmu}$\rightarrow$\textit{parbo}, \textit{polapain}$\rightarrow$\textit{prolobhon}), while \texttt{tugstugi\_regional} preserves authentic regional phonology (\textit{hamra}, \textit{khaicho}, \textit{koira}, \textit{chudu}, \textit{Narayanganje}). When human transcripts lean toward SCB orthography, regional faithfulness is paradoxically penalized as a WER substitution!
-    \item \textbf{Disentangling Reference Omissions From Hallucinations:} Fig.~\ref{fig:errors}b contrasts long insertion bursts ($\ge 4$ contiguous words) across the top three models. On \texttt{S07} (Jhenaidah), \emph{all three} models independently produced large coherent spoken bursts (157, 271, and 166 burst words; 50.3--63.8\% of insertions) with only 0--1 consecutive 3-gram repeats---and on \texttt{S08}, both \texttt{tugstugi} models independently transcribed the exact same omitted interviewer time-check prompt. By contrast, \texttt{buzzasr\_bengali} on \texttt{S05} exhibited a genuine autoregressive loop (44 consecutive 3-gram repeats; 57.26\% CER). Cross-model consensus thus separates genuine ASR loops from document-level reference omissions.
+    \item \textbf{Dialect Erasure vs.\ Faithfulness Penalty:} Tugstugi-Med normalizes regional forms into SCB (\textit{parmu}$\rightarrow$\textit{parbo}, \textit{polapain}$\rightarrow$\textit{prolobhon}), while Tugstugi-Reg preserves regional phonology (\textit{hamra, khaicho, koira, Narayanganje}). Where human transcripts standardize speech toward SCB, dialectal faithfulness is paradoxically scored as WER error.
+    \item \textbf{Reference Omissions vs.\ Hallucinations:} Fig.~\ref{fig:errors}b tracks insertion bursts ($\ge 4$ words). On S07, \emph{all top three models} independently transcribed coherent omitted clauses (157--271 burst words, 0--1 consecutive 3-gram repeats), and on S08 both Tugstugi models recovered an identical untranscribed interviewer time prompt. Conversely, BuzzASR-BN on S05 suffered a true loop (44 consecutive 3-gram repeats; 57.26\% CER), showing cross-model consensus separates omissions from hallucinations.
 \end{enumerate}
 
 \subsection{Limitations and Threats to Validity}
-We explicitly acknowledge five limitations: (1)~\textbf{Exploratory Sample Size:} $N=8$ speakers (70.12~min) cannot represent all Bangladeshi regional speakers; (2)~\textbf{Speaker--District Confounding:} because 6/7 districts have $N=1$ speaker, per-speaker differences reflect combined dialect, topic, speaking rate, and recording conditions rather than population-level district rankings; (3)~\textbf{Two-Voice Interview Format:} recordings include brief interviewer prompts alongside regional participant turns; (4)~\textbf{Reference Noise:} lack of a codified regional spelling convention, minor typos, and occasional omitted clauses inflate strict WER relative to true intelligibility; and (5)~\textbf{Decoder Token Cap on Default Byte-BPE Models:} \texttt{max\_new\_tokens=300} truncated 50.0--65.5\% of chunks on \texttt{BanglaASR} and \texttt{whisper\_large\_v3\_turbo\_bn} (though the top three rankings and statistical contrasts C1, C2, and C4 had 0.0--1.8\% cap hits).
+Five limitations bound our conclusions: (1)~\textbf{Sample Size:} $N=8$ interviews (70.12~min) offer exploratory diagnostic depth rather than population coverage; (2)~\textbf{Speaker--District Confounding:} with $N=1$ in 6/7 districts, speaker variation combines dialect, rate, and recording acoustics; (3)~\textbf{Two-Voice Format:} files include brief SCB interviewer prompts; (4)~\textbf{Reference Noise:} uncodified regional orthography, typos, and omitted clauses elevate absolute WER; and (5)~\textbf{Byte-BPE Token Cap:} a 300-token cap (\texttt{max\_\allowbreak new\_\allowbreak tokens=\allowbreak 300}) truncated 50.0--65.5\% of chunks on BanglaASR and Turbo-BN, though top rankings and C1, C2, C4 had $\le 1.8\%$ cap hits.
 
 \section{Conclusion and Future Work}
-We presented an exploratory, reproducible evaluation of eight pretrained ASR checkpoints spanning Whisper, Conformer-CTC, and Wav2Vec~2.0 on 70.12~minutes (8,093 words) of spontaneous regional Bangla interviews across seven districts. Bangladeshi-focused Whisper-Medium (\texttt{tugstugi\_whisper\_medium}, 58.92\% WER, 36.78\% CER) significantly outperformed both larger read-speech Whisper-Large-v3 (\texttt{BuzzASR/bengali}, 70.51\% WER) and read-speech CTC models (84.47--90.16\% WER), while regional \texttt{tugstugi} achieved the highest exact word recall (4,447 words), lowest deletion rate (5.39\%), and 5/8 speaker CER wins (best 25.48\%). Our analysis further exposed a $3\times$ Bengali token-fertility ceiling in default byte-BPE Whisper models, mid-character UTF-8 corruption from \texttt{no\_repeat\_ngram\_size}, CTC deletion collapse under digital noise gating, and eight linguistic/reference drivers underlying regional Bangla ASR errors.
-
-Future work should expand speaker coverage to multiple speakers per district, perform CTC-segmentation forced alignment~\cite{kurzinger2020ctcseg} with explicit interviewer diarization, adopt codified regional orthographic guidelines for ground-truth annotation, and evaluate parameter-efficient LoRA adaptation~\cite{hu2022lora} strictly under speaker-independent nested Leave-One-Speaker-Out Cross-Validation to prevent speaker leakage.
+We benchmarked eight pretrained ASR models across Whisper, Conformer-CTC, and Wav2Vec~2.0 on 70.12~minutes (8,093 words) of spontaneous regional Bangla interviews from seven districts. Bangladeshi Whisper-Medium (Tugstugi-Med: 58.92\% WER, 36.78\% CER) significantly outperformed $2\times$ larger read-speech Whisper-Large-v3 (BuzzASR-BN: 70.51\% WER) and CTC baselines (84.47--90.16\% WER), while regional Tugstugi-Reg achieved the highest exact word recall (4,447 words), lowest deletions (5.39\%), and 5/8 speaker CER wins (best 25.48\%). We further exposed a $3\times$ byte-BPE Bengali token-fertility ceiling, UTF-8 corruption under n-gram blocking, CTC deletion collapse on gated silence, and eight linguistic/reference drivers of regional Bangla ASR error. Future work will expand multi-speaker district coverage, apply CTC-segmentation alignment~\cite{kurzinger2020ctcseg} with interviewer diarization, adopt codified regional orthographic guidelines, and evaluate LoRA adaptation~\cite{hu2022lora} under nested speaker-independent cross-validation.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
