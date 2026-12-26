@@ -227,6 +227,10 @@ def main() -> None:
         if not model_dir.exists():
             print(f"[WARN] Prediction directory missing for {model_key}: {model_dir}")
             continue
+        missing_hyps = [s for s in speakers if not (model_dir / f"{s}.txt").exists()]
+        if missing_hyps:
+            print(f"[WARN] Skipping incomplete model '{model_key}' (missing predictions: {missing_hyps})")
+            continue
 
         for sid in speakers:
             ref_path = TRANSCRIPTS_DIR / f"{sid}.txt"

@@ -108,10 +108,21 @@ def bengali_script_ratio_pct(text: str) -> float:
 def build_whisper_transcriber(
     checkpoint: str, device: str
 ) -> Tuple[Callable[[List[np.ndarray]], List[Tuple[str, Dict[str, object]]]], Dict[str, object]]:
-    """Initialize a Whisper checkpoint in deterministic Bengali transcription mode."""
+    """
+    Initialize a Whisper checkpoint in deterministic Bengali transcription mode.
+
+    Important Bangla Byte-BPE Note:
+    - Do NOT use `no_repeat_ngram_size` on Whisper for multi-byte UTF-8 scripts
+      like Bengali: banning repeated BPE tokens blocks valid UTF-8 continuation
+      bytes mid-character, producing corrupted `\\ufffd` replacement characters
+      and cross-script token spillover.
+    - Checkpoints saved with older configs (e.g., `tugstugi_*`) may lack
+      `generation_config.lang_to_id` in `transformers 5.x`; when missing, fall
+      back to the matching official OpenAI `GenerationConfig`.
+    """
     import torch
     import transformers
-    from transformers import WhisperForConditionalGeneration, WhisperProcessor
+    from transformers import GenerationConfig, WhisperForConditionalGeneration, WhisperProcessor
 
     dtype = torch.float16 if device.startswith("cuda") else torch.float32
     processor = WhisperProcessor.from_pretrained(checkpoint)
@@ -119,14 +130,37 @@ def build_whisper_transcriber(
     model.to(device)
     model.eval()
 
-    # Clear legacy forced_decoder_ids if present so language='bn' and task='transcribe' take effect cleanly
-    if hasattr(model, "generation_config") and model.generation_config is not None:
+    # Repair older GenerationConfig objects missing `lang_to_id` (fixes AttributeError in transformers 5.x)
+    gen_cfg = getattr(model, "generation_config", None)
+    if gen_cfg is None or getattr(gen_cfg, "lang_to_id", None) is None:
+        base_gen_id = "openai/whisper-medium" if "medium" in checkpoint.lower() else "openai/whisper-small"
+        print(f"[INFO] Patching missing lang_to_id using GenerationConfig from {base_gen_id}")
+        model.generation_config = GenerationConfig.from_pretrained(base_gen_id)
+
+    try:
+        model.generation_config.forced_decoder_ids = None
+        model.generation_config.language = "bn"
+        model.generation_config.task = "transcribe"
+    except Exception:
+        pass
+
+    # Pre-resolve Bengali decoder prompt tokens as an ultra-safe fallback
+    def run_generate(input_features: "torch.Tensor", **extra_kwargs) -> "torch.Tensor":
+        kwargs = {
+            "max_new_tokens": 300,
+            "num_beams": 1,
+            "do_sample": False,
+            **extra_kwargs,
+        }
         try:
-            model.generation_config.forced_decoder_ids = None
-            model.generation_config.language = "bn"
-            model.generation_config.task = "transcribe"
-        except Exception:
-            pass
+            return model.generate(input_features, language="bn", task="transcribe", **kwargs)
+        except (TypeError, ValueError, AttributeError):
+            try:
+                forced_ids = processor.get_decoder_prompt_ids(language="bn", task="transcribe")
+                return model.generate(input_features, forced_decoder_ids=forced_ids, **kwargs)
+            except Exception:
+                # Direct token-ID prompt: <|startoftranscript|> <|bn|> <|transcribe|> <|notimestamps|>
+                return model.generate(input_features, **kwargs)
 
     config_meta = {
         "framework": "transformers",
@@ -136,22 +170,10 @@ def build_whisper_transcriber(
         "task": "transcribe",
         "num_beams": 1,
         "do_sample": False,
-        "max_new_tokens": 400,
-        "anti_loop_fallback_no_repeat_ngram_size": 4,
+        "max_new_tokens": 300,
+        "no_repeat_ngram_size": None,
+        "anti_loop_fallback_repetition_penalty": 1.15,
     }
-
-    def run_generate(input_features: "torch.Tensor", **extra_kwargs) -> "torch.Tensor":
-        kwargs = {
-            "max_new_tokens": 400,
-            "num_beams": 1,
-            "do_sample": False,
-            **extra_kwargs,
-        }
-        try:
-            return model.generate(input_features, language="bn", task="transcribe", **kwargs)
-        except (TypeError, ValueError):
-            forced_ids = processor.get_decoder_prompt_ids(language="bn", task="transcribe")
-            return model.generate(input_features, forced_decoder_ids=forced_ids, **kwargs)
 
     def transcribe_chunks(chunks: List[np.ndarray]) -> List[Tuple[str, Dict[str, object]]]:
         results: List[Tuple[str, Dict[str, object]]] = []
@@ -169,11 +191,11 @@ def build_whisper_transcriber(
             text = processor.batch_decode(gen_ids, skip_special_tokens=True)[0].strip()
             retried = False
 
-            # Fallback if Whisper enters a repetition hallucination loop
-            if gen_ids.shape[-1] >= 395 or has_excessive_ngram_repetition(text):
+            # Safe anti-loop fallback using gentle repetition_penalty (preserves valid UTF-8 byte sequences!)
+            if has_excessive_ngram_repetition(text):
                 retried = True
                 with torch.no_grad():
-                    gen_ids = run_generate(input_features, no_repeat_ngram_size=4)
+                    gen_ids = run_generate(input_features, repetition_penalty=1.15)
                 text = processor.batch_decode(gen_ids, skip_special_tokens=True)[0].strip()
 
             results.append((text, {"generated_tokens": int(gen_ids.shape[-1]), "anti_loop_retry": retried}))

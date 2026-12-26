@@ -89,7 +89,8 @@ def main() -> None:
             "    --audio-dir \"/content/drive/MyDrive/BLP_ASR_Audio_16k\" \\\n"
             "    --output-dir \"/content/drive/MyDrive/BLP_ASR_Results/predictions\" \\\n"
             "    --runtime-csv \"/content/drive/MyDrive/BLP_ASR_Results/inference_runtime_log.csv\" \\\n"
-            "    --device cuda"
+            "    --device cuda \\\n"
+            "    --overwrite"
         ),
         md_cell(
             "## Step 4: Verify All 24 New Predictions & Download Results Bundle\n\n"
