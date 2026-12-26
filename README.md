@@ -2,7 +2,7 @@
 
 An end-to-end, reproducible empirical benchmarking and diagnostic error-analysis study evaluating eight pretrained Automatic Speech Recognition (ASR) models across three neural paradigms (Whisper sequence-to-sequence, Conformer-CTC, and Wav2Vec 2.0 character-CTC) on spontaneous regional Bangla interviews across seven Bangladeshi districts.
 
-**Authors:** Md. Al-Imran Emon and Ovick Sarkar (*Department of Computer Science and Engineering, Green University of Bangladesh, Dhaka, Bangladesh*)
+**Authors:** Md. Al-Imran Emon (*Department of Computer Science and Engineering, Green University of Bangladesh, Dhaka, Bangladesh*)
 
 ---
 
