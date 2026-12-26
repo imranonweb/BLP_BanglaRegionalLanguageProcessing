@@ -51,3 +51,10 @@
   - `whisper_small`: `100.00%` WER, `92.16%` CER (`103.11%` without spaces), **`0.00%` Bengali script** (only 1 Bengali char across 278 chunks; `14,120` Devanagari, `13,128` Kannada, `3,208` Telugu).
 - **Whisper Script & Loop Diagnosis:** Even on the `53` non-retried chunks, `whisper_small` output `0` Bengali chars and `5,723` Devanagari chars (phonetic Bangla transliterated into Hindi script due to ~1.3 hrs native `bn` pretraining vs. dominant `hi` supervision). The remaining `225/278` (`80.9%`) chunks triggered `no_repeat_ngram_size=4` anti-loop retries, inducing Kannada/Telugu/Khmer/IPA token drift.
 - **Noise-Gating & Collapse Observation:** `bangla_conformer` collapsed to `12–16%` word output ratio on noise-gated `S03`/`S04` (`L10 = -89 dBFS`), whereas `S01` (Kushtia, lowest SNR `15.61 dB`) achieved the strongest `bangla_conformer` score (`72.28%` WER, `52.95%` CER, `word_len_ratio = 0.65`).
+
+### Entry 5 — 2026-12-26: Phase 4B — Added 3 Upgraded Bangla & Regional Whisper Checkpoints
+- **Rationale:** Retaining all 3 initial baselines (`whisper_small`, `wav2vec2_xlsr_bn`, `bangla_conformer`) for honest reporting, added 3 verified fine-tuned Bengali/regional Whisper models on the exact same `278` pause-aligned chunks (`inference_chunks_manifest.csv`):
+  1. `bangla_asr_whisper_small` (`bangla-speech-processing/BanglaASR`, MIT — Whisper-Small fine-tuned on ~400h Common Voice Bengali).
+  2. `tugstugi_whisper_medium` (`bengaliAI/tugstugi_bengaliai-asr_whisper-medium`, Apache-2.0 — general Bangla Whisper-Medium).
+  3. `tugstugi_regional_whisper_medium` (`bengaliAI/tugstugi_bengaliai-regional-asr_whisper-medium`, Apache-2.0 — regional Bangla Whisper-Medium trained on 10 Bangladeshi dialects from `Ben-10`, IJCNLP-AACL 2025).
+- **Pipeline Updates:** Updated `src/run_asr_inference.py` (added live non-PII `BN_script=%` logging and safe `generation_config.forced_decoder_ids = None` handling), updated `src/evaluation.py` to auto-evaluate all present models, and generated `notebooks/04_colab_upgraded_whisper_models.ipynb`.

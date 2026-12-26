@@ -53,11 +53,21 @@ EVAL_CSV_PATH = PROJECT_ROOT / "results" / "metrics" / "evaluation_metrics.csv"
 COMP_CSV_PATH = PROJECT_ROOT / "results" / "metrics" / "model_comparison.csv"
 SCRIPT_CSV_PATH = PROJECT_ROOT / "results" / "metrics" / "script_composition_diagnostics.csv"
 
-MODELS = ["whisper_small", "wav2vec2_xlsr_bn", "bangla_conformer"]
+MODELS = [
+    "whisper_small",
+    "wav2vec2_xlsr_bn",
+    "bangla_conformer",
+    "bangla_asr_whisper_small",
+    "tugstugi_whisper_medium",
+    "tugstugi_regional_whisper_medium",
+]
 MODEL_LABELS = {
     "whisper_small": "openai/whisper-small",
     "wav2vec2_xlsr_bn": "arijitx/wav2vec2-large-xlsr-bengali",
     "bangla_conformer": "bengaliAI/BanglaConformer",
+    "bangla_asr_whisper_small": "bangla-speech-processing/BanglaASR",
+    "tugstugi_whisper_medium": "bengaliAI/tugstugi_bengaliai-asr_whisper-medium",
+    "tugstugi_regional_whisper_medium": "bengaliAI/tugstugi_bengaliai-regional-asr_whisper-medium",
 }
 
 ZERO_WIDTH_CHARS = ("\u200d", "\u200c", "\ufeff")
@@ -408,12 +418,13 @@ def main() -> None:
     print(comp_df[disp_cols].to_string(index=False))
 
     print("\n=== SPEAKER-LEVEL WER (%) & CER (%) ===")
+    present_models = [m for m in MODELS if m in set(eval_df["model_key"].tolist())]
     piv_wer = eval_df.pivot(index=["speaker_id", "region"], columns="model_key", values="wer_pct")
     piv_cer = eval_df.pivot(index=["speaker_id", "region"], columns="model_key", values="cer_pct")
     print("\n-- WER (%) --")
-    print(piv_wer[MODELS].to_string())
+    print(piv_wer[present_models].to_string())
     print("\n-- CER (%) --")
-    print(piv_cer[MODELS].to_string())
+    print(piv_cer[present_models].to_string())
 
     print("\n[OK] Saved:", EVAL_CSV_PATH)
     print("[OK] Saved:", COMP_CSV_PATH)

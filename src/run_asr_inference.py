@@ -46,6 +46,16 @@ MODEL_REGISTRY: Dict[str, str] = {
     "whisper_small": "openai/whisper-small",
     "wav2vec2_xlsr_bn": "arijitx/wav2vec2-large-xlsr-bengali",
     "bangla_conformer": "bengaliAI/BanglaConformer",
+    "bangla_asr_whisper_small": "bangla-speech-processing/BanglaASR",
+    "tugstugi_whisper_medium": "bengaliAI/tugstugi_bengaliai-asr_whisper-medium",
+    "tugstugi_regional_whisper_medium": "bengaliAI/tugstugi_bengaliai-regional-asr_whisper-medium",
+}
+
+WHISPER_MODELS = {
+    "whisper_small",
+    "bangla_asr_whisper_small",
+    "tugstugi_whisper_medium",
+    "tugstugi_regional_whisper_medium",
 }
 
 
@@ -86,10 +96,19 @@ def has_excessive_ngram_repetition(text: str, n: int = 4, max_repeats: int = 4) 
     return most_common_cnt > max_repeats
 
 
+def bengali_script_ratio_pct(text: str) -> float:
+    """Compute share of alphabetic characters in the Bengali Unicode block (no PII logged)."""
+    alpha = [c for c in text if not c.isspace() and (c.isalpha() or 0x0900 <= ord(c) <= 0x0DFF)]
+    if not alpha:
+        return 0.0
+    bn = sum(1 for c in alpha if 0x0980 <= ord(c) <= 0x09FF)
+    return round(100.0 * bn / len(alpha), 1)
+
+
 def build_whisper_transcriber(
     checkpoint: str, device: str
 ) -> Tuple[Callable[[List[np.ndarray]], List[Tuple[str, Dict[str, object]]]], Dict[str, object]]:
-    """Initialize `openai/whisper-small` in deterministic Bengali transcription mode."""
+    """Initialize a Whisper checkpoint in deterministic Bengali transcription mode."""
     import torch
     import transformers
     from transformers import WhisperForConditionalGeneration, WhisperProcessor
@@ -99,6 +118,15 @@ def build_whisper_transcriber(
     model = WhisperForConditionalGeneration.from_pretrained(checkpoint, torch_dtype=dtype)
     model.to(device)
     model.eval()
+
+    # Clear legacy forced_decoder_ids if present so language='bn' and task='transcribe' take effect cleanly
+    if hasattr(model, "generation_config") and model.generation_config is not None:
+        try:
+            model.generation_config.forced_decoder_ids = None
+            model.generation_config.language = "bn"
+            model.generation_config.task = "transcribe"
+        except Exception:
+            pass
 
     config_meta = {
         "framework": "transformers",
@@ -112,6 +140,19 @@ def build_whisper_transcriber(
         "anti_loop_fallback_no_repeat_ngram_size": 4,
     }
 
+    def run_generate(input_features: "torch.Tensor", **extra_kwargs) -> "torch.Tensor":
+        kwargs = {
+            "max_new_tokens": 400,
+            "num_beams": 1,
+            "do_sample": False,
+            **extra_kwargs,
+        }
+        try:
+            return model.generate(input_features, language="bn", task="transcribe", **kwargs)
+        except (TypeError, ValueError):
+            forced_ids = processor.get_decoder_prompt_ids(language="bn", task="transcribe")
+            return model.generate(input_features, forced_decoder_ids=forced_ids, **kwargs)
+
     def transcribe_chunks(chunks: List[np.ndarray]) -> List[Tuple[str, Dict[str, object]]]:
         results: List[Tuple[str, Dict[str, object]]] = []
         for wav in chunks:
@@ -123,24 +164,7 @@ def build_whisper_transcriber(
             input_features = inputs.input_features.to(device=device, dtype=dtype)
 
             with torch.no_grad():
-                try:
-                    gen_ids = model.generate(
-                        input_features,
-                        language="bn",
-                        task="transcribe",
-                        max_new_tokens=400,
-                        num_beams=1,
-                        do_sample=False,
-                    )
-                except TypeError:
-                    forced_ids = processor.get_decoder_prompt_ids(language="bn", task="transcribe")
-                    gen_ids = model.generate(
-                        input_features,
-                        forced_decoder_ids=forced_ids,
-                        max_new_tokens=400,
-                        num_beams=1,
-                        do_sample=False,
-                    )
+                gen_ids = run_generate(input_features)
 
             text = processor.batch_decode(gen_ids, skip_special_tokens=True)[0].strip()
             retried = False
@@ -149,26 +173,7 @@ def build_whisper_transcriber(
             if gen_ids.shape[-1] >= 395 or has_excessive_ngram_repetition(text):
                 retried = True
                 with torch.no_grad():
-                    try:
-                        gen_ids = model.generate(
-                            input_features,
-                            language="bn",
-                            task="transcribe",
-                            max_new_tokens=400,
-                            num_beams=1,
-                            do_sample=False,
-                            no_repeat_ngram_size=4,
-                        )
-                    except TypeError:
-                        forced_ids = processor.get_decoder_prompt_ids(language="bn", task="transcribe")
-                        gen_ids = model.generate(
-                            input_features,
-                            forced_decoder_ids=forced_ids,
-                            max_new_tokens=400,
-                            num_beams=1,
-                            do_sample=False,
-                            no_repeat_ngram_size=4,
-                        )
+                    gen_ids = run_generate(input_features, no_repeat_ngram_size=4)
                 text = processor.batch_decode(gen_ids, skip_special_tokens=True)[0].strip()
 
             results.append((text, {"generated_tokens": int(gen_ids.shape[-1]), "anti_loop_retry": retried}))
@@ -332,7 +337,7 @@ def run_single_model(
         return
 
     t_load_start = time.perf_counter()
-    if model_key == "whisper_small":
+    if model_key in WHISPER_MODELS:
         transcribe_fn, model_cfg = build_whisper_transcriber(checkpoint, device)
     elif model_key == "wav2vec2_xlsr_bn":
         transcribe_fn, model_cfg = build_wav2vec2_transcriber(checkpoint, device)
@@ -402,6 +407,7 @@ def run_single_model(
             out_txt_path.write_text(full_transcript + "\n", encoding="utf-8")
 
             pred_words = len(full_transcript.split())
+            bn_pct = bengali_script_ratio_pct(full_transcript)
             runtime_rows.append({
                 "timestamp_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "model_key": model_key,
@@ -418,7 +424,7 @@ def run_single_model(
 
             print(
                 f"[OK] {sid}: {len(chunk_arrays):2d} chunks | audio={audio_dur_sec:6.2f}s | "
-                f"infer={infer_sec:5.2f}s (RTF={rtf:.3f}) | words={pred_words}"
+                f"infer={infer_sec:5.2f}s (RTF={rtf:.3f}) | words={pred_words:4d} | BN_script={bn_pct:5.1f}%"
             )
         except Exception as exc:
             speaker_failures[sid] = str(exc)
@@ -466,6 +472,7 @@ def run_single_model(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run reproducible Regional Bangla ASR inference.")
+    # Sort CLI choices cleanly; keep backward compatibility with `all`
     parser.add_argument(
         "--models",
         nargs="+",
