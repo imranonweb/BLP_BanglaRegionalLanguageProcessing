@@ -15,7 +15,7 @@
 | **Phase 3** | Literature Review, Model Selection & Alignment Strategy | Completed | `research/model_selection.md`, `research/literature_review.md`, `research/research_questions.md`, `research/methodology.md` |
 | **Phase 4** | Audio–Transcript Alignment & Reproducible ASR Inference | Completed | `src/pause_chunker.py`, `results/metrics/inference_chunks_manifest.csv`, `src/run_asr_inference.py`, `notebooks/02_colab_asr_inference.ipynb`, `results/metrics/inference_runtime_log.csv` (24/24 speaker predictions extracted locally) |
 | **Phase 5** | Bangla Text Normalization & WER/CER Evaluation | Completed (Locked 8-Model Benchmark Verified) | `src/evaluation.py`, `src/build_evaluation_notebook.py`, `notebooks/03_phase5_model_evaluation.ipynb`, `results/metrics/evaluation_metrics.csv`, `results/metrics/model_comparison.csv`, `results/metrics/script_composition_diagnostics.csv`, `research/phase5_evaluation_report.md` |
-| **Phase 6** | Qualitative & Linguistic Error Analysis | Pending | Dialect, code-switching, and disfluency error taxonomy |
+| **Phase 6** | Qualitative & Linguistic Error Analysis | In Progress (Step 1 quantitative extraction complete; Step 2 linguistic taxonomy next) | `src/error_analysis.py`, `results/metrics/error_edit_distance_profile.csv`, `results/metrics/insertion_burst_diagnostics.csv`, `results/metrics/speaker_acoustic_error_table.csv` (private diffs local-only) |
 | **Phase 7** | Statistical Analysis & Publication Visualizations | Pending | `results/figures/` charts & statistical comparisons |
 | **Phase 8–10** | Research Interpretation & IEEE Conference Paper (`IEEEtran`) | Pending | `Paper/main.tex`, `Paper/references.bib` |
 
@@ -84,3 +84,8 @@
   - `#7` `wav2vec2_xlsr_bn`: `90.16%` WER | `55.87%` CER | `0.6231` len ratio
   - `#8` `whisper_small` (zero-shot): `100.00%` WER | `92.16%` CER (`103.11%` no-space) | `0.00%` BN script
 - **Major Finding:** Domain & dialect match (`tugstugi` `~0.8B`) defeated a nearly 2× larger read-speech Whisper-Large-v3 (`BuzzASR/bengali`, `1.55B`) on **8/8 speakers**, and default byte-level BPE fertility (~12 tok/word vs. ~4 tok/word) caused `50–65%` chunk truncation at `max_new_tokens=300` on `BanglaASR` and `turbo_bn`. Model inference is now **locked**; ready for Phase 6 Error Analysis!
+
+### Entry 9 — 2026-12-26: Phase 6 Step 1 — Automated Error Extraction & Insertion Diagnostics
+- Built and ran `src/error_analysis.py` producing three non-PII aggregate CSVs (`error_edit_distance_profile.csv`, `insertion_burst_diagnostics.csv`, `speaker_acoustic_error_table.csv`) and local-only gitignored diff files under `results/predictions/_error_analysis/`.
+- **Exact Word Recall & Near-Misses:** `tugstugi_regional_whisper_medium` matched **`4,447`** exact words (+231 over `tugstugi_whisper_medium`'s `4,216`), with **`38.0%`** of its 1-to-1 substitutions differing by only 1 character (`62.6%` at >=50% similarity).
+- **Insertion Mystery Resolved:** Across `S01`–`S08`, `tugstugi_regional` had `57.7%` long burst words on `S07` with only `1` consecutive 3-gram repeat (`0` for `tugstugi_medium`) — proving the majority of "long insertions" are real spoken clauses/football proper nouns/interviewer prompts omitted from human `.txt` files or slightly standardized/typo-prone reference spellings (*হামরা* vs *আমরা*, *খাইছো* vs *খেয়েছ*, *চেস্টা* vs *চেষ্টা*), NOT hallucinations. Ready for Phase 6 Step 2 linguistic taxonomy with **`Gemini Neon (High)`**.

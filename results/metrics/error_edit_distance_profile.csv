@@ -1,0 +1,8 @@
+model_key,checkpoint,equal_words,sub_spans,sub_1to1,sub_1to1_dist1,sub_1to1_dist1_pct,sub_1to1_close_ge50,sub_1to1_close_ge50_pct,sub_1to1_distant,sub_1to1_distant_pct,sub_exact_word_boundary_spans,sub_multi_near_boundary_spans,sub_multi_phrase_spans,del_words,del_filler_pct,del_long_burst_word_pct,ins_words,ins_filler_pct,ins_immediate_repeats,ins_long_burst_word_pct,ref_1gram_repeats,hyp_1gram_repeats,hyp_3gram_repeats
+tugstugi_whisper_medium,bengaliAI/tugstugi_bengaliai-asr_whisper-medium,4216,1338,740,216,29.2,214,28.9,310,41.9,1,58,539,1016,21.9,44.4,891,14.8,14,29.6,123,78,1
+tugstugi_regional_whisper_medium,bengaliAI/tugstugi_bengaliai-regional-asr_whisper-medium,4447,1573,857,326,38.0,211,24.6,320,37.3,1,99,616,436,20.6,22.7,1556,18.1,44,38.2,123,173,5
+buzzasr_bengali,BuzzASR/bengali,3215,1356,612,199,32.5,142,23.2,271,44.3,0,50,694,1021,21.4,44.5,828,10.3,9,44.2,123,128,45
+whisper_large_v3_turbo_bn,mozilla-ai/whisper-large-v3-turbo-bn,1989,1103,412,125,30.3,113,27.4,174,42.2,0,47,644,1774,14.6,69.1,267,12.0,10,16.9,123,91,1
+bangla_conformer,bengaliAI/BanglaConformer,1273,608,276,28,10.1,42,15.2,206,74.6,0,3,329,5255,15.5,86.6,16,18.8,1,0.0,123,38,1
+bangla_asr_whisper_small,bangla-speech-processing/BanglaASR,1248,818,238,62,26.1,50,21.0,126,52.9,0,25,555,2598,14.5,84.0,106,8.5,0,8.5,123,127,22
+wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,809,624,124,25,20.2,29,23.4,70,56.5,0,7,493,3063,15.0,85.7,13,0.0,0,0.0,123,8,0
