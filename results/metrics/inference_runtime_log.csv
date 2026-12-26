@@ -1,0 +1,20 @@
+timestamp_utc,model_key,checkpoint,speaker_id,num_chunks,audio_duration_sec,inference_time_sec,real_time_factor,predicted_word_count,device,gpu_name
+2026-12-26T03:56:08Z,bangla_conformer,bengaliAI/BanglaConformer,S01,34,537.72,5.56,0.0103,767,cuda,Tesla T4
+2026-12-26T03:56:11Z,bangla_conformer,bengaliAI/BanglaConformer,S02,37,587.96,2.93,0.005,344,cuda,Tesla T4
+2026-12-26T03:56:14Z,bangla_conformer,bengaliAI/BanglaConformer,S03,32,510.12,2.6,0.0051,135,cuda,Tesla T4
+2026-12-26T03:56:17Z,bangla_conformer,bengaliAI/BanglaConformer,S04,38,589.08,3.07,0.0052,142,cuda,Tesla T4
+2026-12-26T03:56:20Z,bangla_conformer,bengaliAI/BanglaConformer,S05,35,535.12,2.69,0.005,308,cuda,Tesla T4
+2026-12-26T03:56:22Z,bangla_conformer,bengaliAI/BanglaConformer,S06,30,462.76,2.32,0.005,298,cuda,Tesla T4
+2026-12-26T03:56:26Z,bangla_conformer,bengaliAI/BanglaConformer,S07,49,657.56,3.73,0.0057,685,cuda,Tesla T4
+2026-12-26T03:56:28Z,bangla_conformer,bengaliAI/BanglaConformer,S08,23,326.68,1.9,0.0058,189,cuda,Tesla T4
+2026-12-26T03:52:24Z,wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,S01,34,537.72,8.04,0.015,855,cuda,Tesla T4
+2026-12-26T03:52:33Z,wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,S02,37,587.96,8.37,0.0142,771,cuda,Tesla T4
+2026-12-26T03:52:41Z,wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,S03,32,510.12,7.37,0.0145,399,cuda,Tesla T4
+2026-12-26T03:52:50Z,wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,S04,38,589.08,8.44,0.0143,500,cuda,Tesla T4
+2026-12-26T03:52:58Z,wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,S05,35,535.12,7.9,0.0148,556,cuda,Tesla T4
+2026-12-26T03:53:05Z,wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,S06,30,462.76,6.99,0.0151,516,cuda,Tesla T4
+2026-12-26T03:53:15Z,wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,S07,49,657.56,9.95,0.0151,994,cuda,Tesla T4
+2026-12-26T03:53:20Z,wav2vec2_xlsr_bn,arijitx/wav2vec2-large-xlsr-bengali,S08,23,326.68,4.95,0.0151,452,cuda,Tesla T4
+2026-12-26T03:43:06Z,whisper_small,openai/whisper-small,S06,30,462.76,221.85,0.4794,658,cuda,Tesla T4
+2026-12-26T03:48:33Z,whisper_small,openai/whisper-small,S07,49,657.56,326.97,0.4973,683,cuda,Tesla T4
+2026-12-26T03:52:02Z,whisper_small,openai/whisper-small,S08,23,326.68,207.92,0.6365,231,cuda,Tesla T4
