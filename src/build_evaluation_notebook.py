@@ -1,7 +1,6 @@
 """
 Generate `notebooks/03_phase5_model_evaluation.ipynb` with embedded real outputs
-from Phase 5 aggregate non-PII CSVs (`model_comparison.csv`,
-`evaluation_metrics.csv`, `script_composition_diagnostics.csv`).
+from the complete 6-model Phase 5 evaluation CSVs.
 """
 
 from __future__ import annotations
@@ -64,25 +63,10 @@ def main() -> None:
     ]
     comp_text = comp_df[comp_cols].to_string(index=False)
 
-    models_order = ["bangla_conformer", "wav2vec2_xlsr_bn", "whisper_small"]
+    models_order = comp_df["model_key"].tolist()
     piv_wer = eval_df.pivot(index=["speaker_id", "region"], columns="model_key", values="wer_pct")[models_order]
     piv_cer = eval_df.pivot(index=["speaker_id", "region"], columns="model_key", values="cer_pct")[models_order]
     piv_len = eval_df.pivot(index=["speaker_id", "region"], columns="model_key", values="word_len_ratio")[models_order]
-
-    wsc = script_df[script_df["model_key"] == "whisper_small"][
-        [
-            "speaker_id",
-            "num_chunks",
-            "anti_loop_retries",
-            "max_token_cap_hits",
-            "bengali_pct",
-            "devanagari_pct",
-            "kannada_pct",
-            "telugu_pct",
-            "latin_pct",
-            "other_pct",
-        ]
-    ]
 
     micro_macro_lines = []
     for m in models_order:
@@ -92,17 +76,20 @@ def main() -> None:
         micro_cer = 100.0 * sub["char_errors"].sum() / sub["ref_chars"].sum()
         macro_cer = sub["cer_pct"].mean()
         micro_macro_lines.append(
-            f"{m:18s}: Micro-WER={micro_wer:6.2f}% (Macro={macro_wer:6.2f}%) | "
+            f"{m:34s}: Micro-WER={micro_wer:6.2f}% (Macro={macro_wer:6.2f}%) | "
             f"Micro-CER={micro_cer:6.2f}% (Macro={macro_cer:6.2f}%)"
         )
 
+    retry_summary = script_df.groupby("model_key")[["num_chunks", "anti_loop_retries", "max_token_cap_hits"]].sum()
+    retry_text = retry_summary.to_string()
+
     cells = [
         md_cell(
-            "# Phase 5: ASR Model Evaluation — Regional Bangla Speech\n\n"
-            "This notebook presents the reproducible, pre-registered evaluation of all three zero-shot pretrained "
-            "ASR models (`bengaliAI/BanglaConformer`, `arijitx/wav2vec2-large-xlsr-bengali`, and `openai/whisper-small`) "
-            "on our 8-speaker (`70.12 min`, `8,093` words, `44,470` normalized characters) regional Bangla dataset.\n\n"
-            "**Privacy Note:** Only aggregate non-PII metrics are stored here; raw participant transcripts and predictions remain local-only."
+            "# Phase 5: 6-Model ASR Evaluation — Regional Bangla Speech\n\n"
+            "Complete reproducible evaluation of **6 pretrained ASR checkpoints** across all **8 speakers (`S01`–`S08`)**, "
+            "`7` districts, `278` identical pause-aligned chunks (`4,207.00 s` / `70.12 min`), **`8,093` normalized reference words**, "
+            "and **`44,470` normalized reference characters** (including single inter-word spaces).\n\n"
+            "**Privacy Note:** Only aggregate non-PII metrics are stored in this notebook; raw participant transcripts and predictions remain local-only."
         ),
         code_cell(
             "from pathlib import Path\n"
@@ -120,26 +107,30 @@ def main() -> None:
             exec_count=1,
         ),
         md_cell(
-            "## 1. Key Finding: The WER vs. CER Rank Reversal\n\n"
-            "- **`bangla_conformer`** wins **8/8 speakers on WER** (`84.47%` micro-WER), but emits only **`35.3%`** of the reference word count (`64.93%` deletion rate), causing high CER (`72.10%`).\n"
-            "- **`wav2vec2_xlsr_bn`** wins **8/8 speakers on CER** (`55.87%` micro-CER — `16.23` pp better than `bangla_conformer`), because its 111-character CTC head emits **`62.3%`** of reference word length (`37.85%` deletion rate), capturing substantially more phonetic content despite spelling errors (`52.16%` substitutions, `90.16%` micro-WER).\n"
-            "- **`whisper_small`** scores `100.00%` WER and `92.16%` CER (`103.11%` without spaces) due to near-total cross-script collapse (`0.00%` Bengali script across the corpus)."
+            "## 1. Headline Findings\n\n"
+            "1. **Dramatic Improvement with Bengali Whisper-Medium (`tugstugi`):**\n"
+            "   - `tugstugi_whisper_medium` achieves **`58.92%` Corpus WER (8/8 speaker wins!)** and **`36.78%` Corpus CER** — dropping WER by **`41.08` pp** and CER by **`55.38` pp** vs. zero-shot `openai/whisper-small` (`100.00%` / `92.16%`).\n"
+            "   - `tugstugi_regional_whisper_medium` (`Ben-10`, IJCNLP-AACL 2025) achieves the **lowest deletion rate (`5.39%`)** and **wins 5/8 speakers on CER** (best speaker: `S03` Narayanganj at **`25.48%` CER**!), but exhibits higher insertions (`19.23%`, `word_len_ratio = 1.14`, peaking at `1.29` on `S07`), giving `64.28%` WER / `37.20%` corpus micro-CER.\n"
+            "2. **Effect of Fine-Tuning & UTF-8 Decoding Fix at `whisper-small` Scale (244M):**\n"
+            "   - `bangla_asr_whisper_small` jumps from `0.00%` → **`99.72%`** Bengali script and lowers CER by **`33.45` pp** (`92.16%` → `58.71%`).\n"
+            "   - Removing byte-breaking `no_repeat_ngram_size=4` (replaced with `repetition_penalty=1.15`) alone raised `BanglaASR` Bengali script purity from `77.0%` → **`99.72%`** and cut its CER by **`14.67` pp** (`73.38%` → `58.71%`).\n"
+            "3. **CTC Baselines:** `bangla_conformer` deletes **`64.93%`** of reference words (`word_len_ratio = 0.35`, `84.47%` WER / `72.10%` CER), while `wav2vec2_xlsr_bn` retains more phonetic characters (`62.31%` length ratio, `55.87%` CER)."
         ),
         code_cell(
-            "models = ['bangla_conformer', 'wav2vec2_xlsr_bn', 'whisper_small']\n"
-            "for m in models:\n"
+            "for m in comp_df['model_key'].tolist():\n"
             "    sub = eval_df[eval_df['model_key'] == m]\n"
             "    micro_wer = 100 * sub['word_errors'].sum() / sub['ref_words'].sum()\n"
             "    macro_wer = sub['wer_pct'].mean()\n"
             "    micro_cer = 100 * sub['char_errors'].sum() / sub['ref_chars'].sum()\n"
             "    macro_cer = sub['cer_pct'].mean()\n"
-            "    print(f'{m:18s}: Micro-WER={micro_wer:6.2f}% (Macro={macro_wer:6.2f}%) | '\n"
+            "    print(f'{m:34s}: Micro-WER={micro_wer:6.2f}% (Macro={macro_wer:6.2f}%) | '\n"
             "          f'Micro-CER={micro_cer:6.2f}% (Macro={macro_cer:6.2f}%)')",
             outputs=[text_output("\n".join(micro_macro_lines))],
             exec_count=2,
         ),
-        md_cell("## 2. Speaker-Level WER (%), CER (%), and Output Length Ratio"),
+        md_cell("## 2. Speaker-Level WER (%), CER (%), and Word Length Ratio"),
         code_cell(
+            "models = comp_df['model_key'].tolist()\n"
             "print('--- WER (%) ---')\n"
             "print(eval_df.pivot(index=['speaker_id', 'region'], columns='model_key', values='wer_pct')[models].to_string())\n"
             "print('\\n--- CER (%) ---')\n"
@@ -158,20 +149,10 @@ def main() -> None:
             ],
             exec_count=3,
         ),
-        md_cell(
-            "## 3. Diagnostic: `openai/whisper-small` Cross-Script Output & Repetition Loops\n\n"
-            "Across all `278` audio chunks, `openai/whisper-small` produced only **1 Bengali character** total. "
-            "Even on the `53` chunks that did **not** trigger our anti-loop retry, it output `0` Bengali characters and `5,723` Devanagari characters "
-            "(phonetically transliterated Bangla in Hindi script). On the remaining `225/278` (`80.9%`) chunks, autoregressive repetition loops triggered "
-            "our `no_repeat_ngram_size=4` retry, producing Kannada, Telugu, Khmer, and IPA fallback tokens."
-        ),
+        md_cell("## 3. Decoding Stability: Anti-Loop Retries & Token-Cap Hits"),
         code_cell(
-            "wsc = script_df[script_df['model_key'] == 'whisper_small'][\n"
-            "    ['speaker_id', 'num_chunks', 'anti_loop_retries', 'max_token_cap_hits',\n"
-            "     'bengali_pct', 'devanagari_pct', 'kannada_pct', 'telugu_pct', 'latin_pct', 'other_pct']\n"
-            "]\n"
-            "print(wsc.to_string(index=False))",
-            outputs=[text_output(wsc.to_string(index=False))],
+            "print(script_df.groupby('model_key')[['num_chunks', 'anti_loop_retries', 'max_token_cap_hits']].sum().to_string())",
+            outputs=[text_output(retry_text)],
             exec_count=4,
         ),
     ]
@@ -186,7 +167,7 @@ def main() -> None:
         "nbformat_minor": 5,
     }
     NB_PATH.write_text(json.dumps(nb, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"[OK] Generated Phase 5 evaluation notebook -> {NB_PATH}")
+    print(f"[OK] Generated 6-model Phase 5 evaluation notebook -> {NB_PATH}")
 
 
 if __name__ == "__main__":

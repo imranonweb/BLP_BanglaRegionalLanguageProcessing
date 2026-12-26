@@ -14,7 +14,7 @@
 | **Phase 2** | Audio Exploratory Analysis & 16 kHz Mono Working Copies | Completed | `src/preprocess_audio.py`, `src/exploratory_audio_analysis.py`, `notebooks/01_audio_exploratory_analysis.ipynb`, `results/metrics/audio_eda_statistics.csv`, `results/figures/fig01`–`fig04`, `research/preprocessing_documentation.md` |
 | **Phase 3** | Literature Review, Model Selection & Alignment Strategy | Completed | `research/model_selection.md`, `research/literature_review.md`, `research/research_questions.md`, `research/methodology.md` |
 | **Phase 4** | Audio–Transcript Alignment & Reproducible ASR Inference | Completed | `src/pause_chunker.py`, `results/metrics/inference_chunks_manifest.csv`, `src/run_asr_inference.py`, `notebooks/02_colab_asr_inference.ipynb`, `results/metrics/inference_runtime_log.csv` (24/24 speaker predictions extracted locally) |
-| **Phase 5** | Bangla Text Normalization & WER/CER Evaluation | Completed | `src/evaluation.py`, `src/build_evaluation_notebook.py`, `notebooks/03_phase5_model_evaluation.ipynb`, `results/metrics/evaluation_metrics.csv`, `results/metrics/model_comparison.csv`, `results/metrics/script_composition_diagnostics.csv`, `research/phase5_evaluation_report.md` |
+| **Phase 5** | Bangla Text Normalization & WER/CER Evaluation | Completed (6-Model Benchmark Verified) | `src/evaluation.py`, `src/build_evaluation_notebook.py`, `notebooks/03_phase5_model_evaluation.ipynb`, `results/metrics/evaluation_metrics.csv`, `results/metrics/model_comparison.csv`, `results/metrics/script_composition_diagnostics.csv`, `research/phase5_evaluation_report.md` |
 | **Phase 6** | Qualitative & Linguistic Error Analysis | Pending | Dialect, code-switching, and disfluency error taxonomy |
 | **Phase 7** | Statistical Analysis & Publication Visualizations | Pending | `results/figures/` charts & statistical comparisons |
 | **Phase 8–10** | Research Interpretation & IEEE Conference Paper (`IEEEtran`) | Pending | `Paper/main.tex`, `Paper/references.bib` |
@@ -58,3 +58,13 @@
   2. `tugstugi_whisper_medium` (`bengaliAI/tugstugi_bengaliai-asr_whisper-medium`, Apache-2.0 — general Bangla Whisper-Medium).
   3. `tugstugi_regional_whisper_medium` (`bengaliAI/tugstugi_bengaliai-regional-asr_whisper-medium`, Apache-2.0 — regional Bangla Whisper-Medium trained on 10 Bangladeshi dialects from `Ben-10`, IJCNLP-AACL 2025).
 - **Pipeline Updates:** Updated `src/run_asr_inference.py` (added live non-PII `BN_script=%` logging and safe `generation_config.forced_decoder_ids = None` handling), updated `src/evaluation.py` to auto-evaluate all present models, and generated `notebooks/04_colab_upgraded_whisper_models.ipynb`.
+
+### Entry 6 — 2026-12-26: Phase 5 Complete 6-Model Benchmark Verified
+- **Bug Fixes Verified:** Patching missing `lang_to_id` (`GenerationConfig.from_pretrained("openai/whisper-medium")`) enabled both `tugstugi` Whisper-Medium models to finish `8/8` speakers cleanly (`0` failures, `0/278` and `1/278` retries, `100.00%` Bengali script). Replacing byte-breaking `no_repeat_ngram_size=4` with `repetition_penalty=1.15` jumped `bangla_asr_whisper_small` Bengali script purity from `77.0%` to `99.72%` and cut its CER by `14.67` pp (`73.38%` -> `58.71%`).
+- **Complete 6-Model Corpus Micro-WER / Micro-CER (`8,093` words, `44,470` chars):**
+  - `tugstugi_whisper_medium`: **58.92% WER** (8/8 wins) | **36.78% CER** (3/8 wins) | `word_len_ratio = 0.9846` | `RTF = 0.1968`
+  - `tugstugi_regional_whisper_medium`: `64.28%` WER (`5.39%` deletions — lowest; `19.23%` insertions) | `37.20%` CER (**5/8 wins**, best `S03` at `25.48%`!) | `word_len_ratio = 1.1384` | `RTF = 0.2558`
+  - `bangla_conformer`: `84.47%` WER (`64.93%` deletions) | `72.10%` CER | `word_len_ratio = 0.3527` | `RTF = 0.0059`
+  - `bangla_asr_whisper_small`: `85.89%` WER | `58.71%` CER | `word_len_ratio = 0.6921` | `99.72%` BN script
+  - `wav2vec2_xlsr_bn`: `90.16%` WER | `55.87%` CER | `word_len_ratio = 0.6231` | `RTF = 0.0147`
+  - `whisper_small`: `100.00%` WER | `92.16%` CER (`103.11%` no-space) | `0.00%` BN script
